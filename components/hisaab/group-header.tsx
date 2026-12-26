@@ -20,7 +20,8 @@ type Group = {
 }
 
 /// Sticky on mobile: scrolling a long expense list should never lose sight of
-/// what you owe, since that is the number the screen exists to answer.
+/// what you owe, since that is the number the screen exists to answer. The
+/// offset is the app bar's height in app-shell.tsx, inset included.
 export function GroupHeader({
   group,
   myNetMinor,
@@ -39,7 +40,7 @@ export function GroupHeader({
   ]
 
   return (
-    <div className="sticky top-12 z-20 -mx-4 mb-5 border-b bg-background/90 px-4 pt-4 backdrop-blur-md md:static md:top-auto md:mx-0 md:bg-transparent md:px-0 md:pt-0 md:backdrop-blur-none">
+    <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-20 -mx-4 mb-5 border-b bg-background/90 px-4 pt-4 backdrop-blur-md md:static md:top-auto md:mx-0 md:bg-transparent md:px-0 md:pt-0 md:backdrop-blur-none">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <GroupMark

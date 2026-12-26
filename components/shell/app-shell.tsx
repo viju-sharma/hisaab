@@ -109,13 +109,17 @@ export function AppShell({
         </div>
       </aside>
 
-      <header className="pt-safe sticky top-0 z-30 flex min-h-14 items-center justify-between border-b bg-background/85 px-4 py-3 backdrop-blur-md md:hidden">
-        <Link href="/dashboard">
-          <HisaabLogo />
-        </Link>
-        <div className="flex items-center gap-1">
-          <ThemeSwitcher />
-          <UserButton />
+      {/* The safe-area inset sits outside the row: as padding on the row itself
+          it replaced the top half of `py-3` and pushed the logo off centre. */}
+      <header className="pt-safe sticky top-0 z-30 border-b bg-background/85 px-4 backdrop-blur-md md:hidden">
+        <div className="flex h-14 items-center justify-between">
+          <Link href="/dashboard">
+            <HisaabLogo />
+          </Link>
+          <div className="flex items-center gap-1">
+            <ThemeSwitcher />
+            <UserButton />
+          </div>
         </div>
       </header>
 
