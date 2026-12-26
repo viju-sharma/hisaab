@@ -5,37 +5,19 @@ import { or } from "@prisma/orm-postgres/orm-client"
 import { requireGroupMember } from "@/lib/authz"
 import { db } from "@/lib/db"
 import { toDate } from "@/lib/db-time"
-import type { Timestamp } from "@/lib/db-time"
 
 export type ExpenseListItem = Awaited<
   ReturnType<typeof listGroupExpenses>
 >["expenses"][number]
 
-/// Keyset pagination on (date, id): a stable key pair, so a new expense added
-/// while someone is scrolling cannot shift the page boundary. Prisma 8's
-/// `.cursor(...)` seeks on the ordering columns, so the token carries both.
-function encodeCursor(date: Timestamp, id: string) {
-  return `${date}|${id}`
-}
-
-function decodeCursor(cursor: string) {
-  const separator = cursor.lastIndexOf("|")
-  if (separator === -1) return null
-  return {
-    date: cursor.slice(0, separator) as Timestamp,
-    id: cursor.slice(separator + 1),
-  }
-}
-
-export async function listGroupExpenses(
-  groupId: string,
-  options: { cursor?: string; take?: number } = {}
-) {
+/// Every live expense in the group, newest first. The whole history rather than
+/// a page of it: the totals above the list are summed from these rows, and a
+/// total over the latest thirty would be wrong. The balance maths already reads
+/// the same rows on every visit.
+export async function listGroupExpenses(groupId: string) {
   const { user } = await requireGroupMember(groupId)
-  const take = options.take ?? 30
-  const cursor = options.cursor ? decodeCursor(options.cursor) : null
 
-  let collection = db.orm.public.Expense.where((expense) =>
+  const rows = await db.orm.public.Expense.where((expense) =>
     expense.groupId.eq(groupId)
   )
     .where((expense) => expense.deletedAt.isNull())
@@ -48,7 +30,9 @@ export async function listGroupExpenses(
       "date",
       "splitMethod"
     )
-    .include("category", (category) => category.select("key", "label", "emoji"))
+    .include("category", (category) =>
+      category.select("id", "key", "label", "emoji")
+    )
     .include("createdBy", (person) => person.select("id", "name", "imageUrl"))
     .include("payers", (payer) =>
       payer
@@ -60,17 +44,10 @@ export async function listGroupExpenses(
       comment.where((entry) => entry.deletedAt.isNull()).count()
     )
     .orderBy([(expense) => expense.date.desc(), (expense) => expense.id.desc()])
-
-  if (cursor) collection = collection.cursor(cursor)
-
-  // One extra row is the "is there a next page" probe.
-  const rows = await collection.limit(take + 1).all()
-
-  const hasMore = rows.length > take
-  const page = hasMore ? rows.slice(0, take) : rows
+    .all()
 
   return {
-    expenses: page.map((expense) => {
+    expenses: rows.map((expense) => {
       const paid =
         expense.payers.find((payer) => payer.userId === user.id)
           ?.groupAmountMinor ?? 0
@@ -93,15 +70,16 @@ export async function listGroupExpenses(
           imageUrl: payer.user.imageUrl,
           amountMinor: payer.groupAmountMinor,
         })),
+        splits: expense.splits.map((split) => ({
+          userId: split.userId,
+          amountMinor: split.groupAmountMinor,
+        })),
         commentCount: expense.comments,
         /// The viewer's stake in this row: positive means they are up on it.
         myImpactMinor: paid - owed,
         involvesMe: paid !== 0 || owed !== 0,
       }
     }),
-    nextCursor: hasMore
-      ? encodeCursor(page[page.length - 1]!.date, page[page.length - 1]!.id)
-      : null,
   }
 }
 

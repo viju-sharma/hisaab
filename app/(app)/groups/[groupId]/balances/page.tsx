@@ -51,7 +51,7 @@ export default async function GroupBalancesPage({
               <li
                 key={`${transfer.fromUserId}-${transfer.toUserId}`}
                 style={{ "--stagger": index } as React.CSSProperties}
-                className="animate-row-in flex items-center gap-3 px-4 py-3"
+                className="animate-row-in flex items-center gap-1.5 px-4 py-3 sm:gap-3"
               >
                 <MemberAvatar
                   member={{
@@ -69,23 +69,28 @@ export default async function GroupBalancesPage({
                   }}
                 />
 
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="font-medium">
-                    {transfer.fromUserId === data.viewerId
-                      ? "You"
-                      : transfer.fromName}
-                  </span>{" "}
-                  <span className="text-muted-foreground">
-                    {transfer.fromUserId === data.viewerId ? "owe" : "owes"}
-                  </span>{" "}
-                  <span className="font-medium">
-                    {transfer.toUserId === data.viewerId ? "you" : transfer.toName}
+                {/* On a phone the amount drops under the names: side by side,
+                    two avatars, an amount and a button leave a long name
+                    nowhere to go. */}
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm sm:flex-row sm:items-center sm:gap-3">
+                  <span className="min-w-0 wrap-break-word sm:flex-1">
+                    <span className="font-medium">
+                      {transfer.fromUserId === data.viewerId
+                        ? "You"
+                        : transfer.fromName}
+                    </span>{" "}
+                    <span className="text-muted-foreground">
+                      {transfer.fromUserId === data.viewerId ? "owe" : "owes"}
+                    </span>{" "}
+                    <span className="font-medium">
+                      {transfer.toUserId === data.viewerId ? "you" : transfer.toName}
+                    </span>
                   </span>
-                </span>
 
-                <span className="shrink-0 text-sm font-medium">
-                  <Money minor={transfer.amountMinor} currency={data.currency} />
-                </span>
+                  <span className="shrink-0 font-medium">
+                    <Money minor={transfer.amountMinor} currency={data.currency} />
+                  </span>
+                </div>
 
                 <SettleUpButton
                   groupId={groupId}
