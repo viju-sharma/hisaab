@@ -26,7 +26,13 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     val splash = installSplashScreen()
     super.onCreate(savedInstanceState)
-    link = if (savedInstanceState == null) intent?.dataString else savedInstanceState.getString(LINK)
+    link =
+      when {
+        savedInstanceState != null -> savedInstanceState.getString(LINK)
+        // Coming back from Recents replays the link that first opened the app.
+        intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
+        else -> intent.dataString
+      }
 
     // Held for a moment at most: never until a network answers.
     val opened = android.os.SystemClock.uptimeMillis()
@@ -46,7 +52,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(bars, bars)
         onDispose {}
       }
-      HisaabTheme(dark) { HisaabRoot(container, link, onLinkOpened = { link = null }) }
+      HisaabTheme(dark) { HisaabRoot(container, link, onLinkOpened = { opened -> if (link == opened) link = null }) }
     }
   }
 

@@ -91,7 +91,7 @@ private enum class Tab(val route: Route, val label: String, @param:DrawableRes v
 }
 
 @Composable
-fun HisaabRoot(container: Container, link: String?, onLinkOpened: () -> Unit) {
+fun HisaabRoot(container: Container, link: String?, onLinkOpened: (String) -> Unit) {
   val auth by container.auth.state.collectAsStateWithLifecycle()
   val owner by container.prefs.owner.collectAsStateWithLifecycle(null)
 
@@ -122,7 +122,7 @@ private val crossfade: ContentTransform
   get() = fadeIn(tween(160)) togetherWith fadeOut(tween(90))
 
 @Composable
-private fun SignedIn(container: Container, link: String?, onLinkOpened: () -> Unit) {
+private fun SignedIn(container: Container, link: String?, onLinkOpened: (String) -> Unit) {
   val stack = rememberNavBackStack(Route.Home)
   val snackbar = remember { SnackbarHostState() }
   val haptics = LocalHapticFeedback.current
@@ -133,7 +133,8 @@ private fun SignedIn(container: Container, link: String?, onLinkOpened: () -> Un
     if (link != null) {
       val target = DeepLink.parse(link)
       if (target == null) ui.say("That link doesn't open anything in Hisaab.") else ui.reset(target)
-      onLinkOpened()
+      // Named, because another link may have arrived while this one was opening.
+      onLinkOpened(link)
     }
   }
 
