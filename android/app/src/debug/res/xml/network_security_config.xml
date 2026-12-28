@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The development server, reached with `adb reverse tcp:3000 tcp:3000`. Released builds have no
+     exception and only ever use HTTPS. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true"><domain>localhost</domain></domain-config>
+</network-security-config>

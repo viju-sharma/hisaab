@@ -134,6 +134,7 @@ export const updatePreferences = defineAction(
   async (input, user) => {
     // Named one by one so a request can never reach any other column.
     await db.orm.public.User.where((entry) => entry.id.eq(user.id)).update({
+      ...(input.name !== undefined && { name: input.name }),
       ...(input.defaultCurrency !== undefined && {
         defaultCurrency: input.defaultCurrency,
       }),

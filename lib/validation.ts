@@ -200,6 +200,7 @@ export const deviceSchema = z.object({
 })
 
 export const preferencesSchema = z.object({
+  name: z.string().trim().min(1, "Enter your name.").max(80).optional(),
   defaultCurrency: currency.optional(),
   remindersEnabled: z.boolean().optional(),
   pushEnabled: z.boolean().optional(),

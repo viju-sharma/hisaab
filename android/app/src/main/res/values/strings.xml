@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Hisaab</string>
+    <string name="shortcut_group">New group</string>
+    <string name="shortcut_join">Join a group</string>
+    <string name="channel_expenses">Expenses</string>
+    <string name="channel_expenses_about">When someone adds, changes or deletes an expense you are part of</string>
+    <string name="channel_payments">Payments</string>
+    <string name="channel_payments_about">When a payment to or from you is recorded</string>
+    <string name="channel_comments">Comments</string>
+    <string name="channel_comments_about">When someone comments on your expense</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="channel_reminders_about">When you have a balance to settle</string>
+    <string name="channel_groups">Groups</string>
+    <string name="channel_groups_about">When people join, leave or change a group</string>
+</resources>
