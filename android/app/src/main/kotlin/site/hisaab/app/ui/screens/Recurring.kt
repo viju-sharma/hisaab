@@ -18,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -151,6 +154,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(page: GroupPage)
   var refusal by rememberSaveable { mutableStateOf<String?>(null) }
   var picking by remember { mutableStateOf<String?>(null) }
   val saving = rememberAction()
+  val focus = remember { FocusRequester() }
+  LaunchedEffect(Unit) { if (amount.isEmpty()) focus.requestFocus() }
   val minor = Money.parse(amount, group.currency) ?: 0
   val problem =
     when {
@@ -164,7 +169,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(page: GroupPage)
     tried = true
     if (problem != null) return ui.rejectFeel()
     val first = LocalDate.parse(start)
-    saving.run(onError = { refusal = it.message; true }, onDone = { ui.back(); ui.say("It will be added ${first.pretty().replaceFirstChar { it.lowercase() }}, then on schedule.") }) {
+    saving.run(onError = { refusal = it.message; true }, onDone = { ui.back(); ui.say("Saved. It starts ${first.pretty().replaceFirstChar { it.lowercase() }}.") }) {
       ui.repository.addRecurring(
         RecurringInput(
           id = id,
@@ -185,7 +190,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(page: GroupPage)
   Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Text(currencyOf(group.currency).symbol.trim('\u00A0'), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      AmountField(amount, { amount = it; refusal = null }, "Amount", Modifier.weight(1f), MaterialTheme.typography.displayMedium, TextAlign.Start)
+      AmountField(amount, { amount = it; refusal = null }, "Amount", Modifier.weight(1f).focusRequester(focus), MaterialTheme.typography.displayMedium, TextAlign.Start)
     }
     Field(description, { description = it; refusal = null }, "What is it for?")
     SectionTitle("How often")

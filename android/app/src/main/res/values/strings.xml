@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">Hisaab</string>
     <string name="shortcut_group">New group</string>
     <string name="shortcut_join">Join a group</string>
     <string name="channel_expenses">Expenses</string>

@@ -12,7 +12,7 @@ import { fromDate, fromDateOrNull, now } from "@/lib/db-time"
 import { newId } from "@/lib/id"
 import { createOnce } from "@/lib/idempotent"
 import { recordAudit } from "@/lib/observability/audit"
-import { describeRecurrence, nextOccurrence } from "@/lib/recurrence"
+import { describeRecurrence, firstOccurrence } from "@/lib/recurrence"
 import { recurringSchema } from "@/lib/validation"
 
 const recurringIdSchema = z.object({ recurringId: z.string().min(1) })
@@ -30,12 +30,7 @@ export const createRecurring = defineAction(
       weekday: input.weekday,
       endDate: input.endDate,
     }
-    // Anchor one day before the start so the start date itself can be the first
-    // occurrence rather than being skipped.
-    const firstRun = nextOccurrence(
-      rule,
-      new Date(input.startDate.getTime() - 86_400_000)
-    )
+    const firstRun = firstOccurrence(rule, input.startDate)
     if (!firstRun) {
       throw new ActionError("That schedule never comes round. Check the dates.")
     }

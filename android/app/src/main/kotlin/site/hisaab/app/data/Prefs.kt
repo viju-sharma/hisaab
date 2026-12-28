@@ -45,6 +45,13 @@ class Prefs(context: Context) {
     store.edit { it[ASKED] = true }
   }
 
+  /** Where pushes for this phone are sent. Belongs to the phone, so it outlives a sign-out. */
+  suspend fun pushId(): String? = store.data.first()[PUSH_ID]
+
+  suspend fun setPushId(id: String) {
+    store.edit { it[PUSH_ID] = id }
+  }
+
   suspend fun lastAlertAt(): Long? = store.data.first()[LAST_ALERT]
 
   suspend fun setLastAlertAt(millis: Long) {
@@ -62,6 +69,7 @@ class Prefs(context: Context) {
     val OWNER = stringPreferencesKey("owner")
     val THEME = stringPreferencesKey("theme")
     val ASKED = booleanPreferencesKey("asked_notifications")
+    val PUSH_ID = stringPreferencesKey("push_id")
     val LAST_ALERT = longPreferencesKey("last_alert")
   }
 }

@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -126,9 +127,16 @@ private val SPLIT_NAMES = mapOf("EQUAL" to "Split equally", "EXACT" to "Split by
 
 @Composable
 private fun Details(detail: ExpenseDetail, notice: String?, waiting: List<Pending>, onRetry: () -> Unit) {
+  val list = rememberLazyListState()
+  val count = (detail.comments.map { it.id } + waiting.map { it.id }).distinct().size
+  var seen by remember { mutableStateOf(count) }
+  LaunchedEffect(count) {
+    if (count > seen) list.animateScrollToItem(list.layoutInfo.totalItemsCount)
+    seen = count
+  }
   LazyColumn(
     Modifier.fillMaxSize(),
-    state = rememberLazyListState(),
+    state = list,
     contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, bottom = 20.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {

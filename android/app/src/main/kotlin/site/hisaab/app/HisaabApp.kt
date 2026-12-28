@@ -91,6 +91,8 @@ class Container(private val app: Application) {
     if (previous != userId) {
       if (previous != null) wipe()
       prefs.setOwner(userId)
+      // Everything from here on is news; what came before is not.
+      prefs.setLastAlertAt(System.currentTimeMillis())
     }
     Sync.keepFresh(app)
     registerForPush()
@@ -99,12 +101,23 @@ class Container(private val app: Application) {
   fun registerForPush() {
     scope.launch {
       if (prefs.owner.first() == null || !notifier.allowed()) return@launch
-      val token = Push.token() ?: return@launch
-      try {
-        repository.registerDevice(token)
-      } catch (_: ApiException) {
-        // Tried again on the next start.
-      }
+      Push.register()
+      prefs.pushId()?.let { sendPushId(it) }
+    }
+  }
+
+  fun savePushId(id: String) {
+    scope.launch {
+      prefs.setPushId(id)
+      if (prefs.owner.first() != null && notifier.allowed()) sendPushId(id)
+    }
+  }
+
+  private suspend fun sendPushId(id: String) {
+    try {
+      repository.registerDevice(id)
+    } catch (_: ApiException) {
+      // Tried again on the next start.
     }
   }
 
@@ -124,9 +137,9 @@ class Container(private val app: Application) {
 
   /** The phone stops receiving this person's notifications before their session goes. */
   suspend fun signOut() {
-    Push.token()?.let { token ->
+    prefs.pushId()?.let { id ->
       try {
-        repository.removeDevice(token)
+        repository.removeDevice(id)
       } catch (_: ApiException) {}
     }
     auth.signOut()

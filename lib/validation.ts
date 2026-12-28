@@ -190,7 +190,7 @@ export const pushSubscriptionSchema = z.object({
   keys: z.object({ p256dh: z.string().min(1), auth: z.string().min(1) }),
 })
 
-/// An FCM registration token. Bounded because it is stored and indexed.
+/// A Firebase installation ID, which replaced FCM registration tokens. Bounded because it is stored and indexed.
 export const deviceSchema = z.object({
   token: z
     .string()

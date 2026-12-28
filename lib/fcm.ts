@@ -73,9 +73,9 @@ async function getAccessToken(from: ServiceAccount): Promise<string> {
 
 /// Data-only, so the app builds the notification itself and can choose the
 /// channel, group related ones and open the right screen. Returns "gone" only
-/// when Google says the token is dead; anything else is worth keeping.
+/// when Google says the installation is gone; anything else is worth keeping.
 export async function sendFcm(
-  token: string,
+  fid: string,
   payload: PushPayload
 ): Promise<"sent" | "gone" | "failed" | "skipped"> {
   const from = serviceAccount()
@@ -92,7 +92,7 @@ export async function sendFcm(
         },
         body: JSON.stringify({
           message: {
-            token,
+            fid,
             data: {
               title: payload.title,
               body: payload.body ?? "",

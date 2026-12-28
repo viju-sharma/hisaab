@@ -6,8 +6,6 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import kotlin.coroutines.resume
-import kotlinx.coroutines.suspendCancellableCoroutine
 import site.hisaab.app.BuildConfig
 import site.hisaab.app.container
 
@@ -35,19 +33,14 @@ object Push {
     )
   }
 
-  /** Null when push is not set up or Play services cannot provide a token. */
-  suspend fun token(): String? {
-    if (!configured) return null
-    return suspendCancellableCoroutine { continuation ->
-      FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-        if (continuation.isActive) continuation.resume(if (task.isSuccessful) task.result else null)
-      }
-    }
+  /** Asks for this phone's push address, which arrives in [PushService.onRegistered]. */
+  fun register() {
+    if (configured) FirebaseMessaging.getInstance().register()
   }
 }
 
 class PushService : FirebaseMessagingService() {
-  override fun onNewToken(token: String) = container.registerForPush()
+  override fun onRegistered(installationId: String) = container.savePushId(installationId)
 
   override fun onMessageReceived(message: RemoteMessage) {
     val data = message.data

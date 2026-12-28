@@ -74,7 +74,9 @@ export async function GET(request: NextRequest) {
       const occurrences = dueOccurrences(
         rule,
         toDateOrNull(template.lastRunAt),
-        toDate(template.startDate),
+        // Not startDate: older schedules were saved with a later first run, and
+        // starting from their start date would add expenses nobody expects.
+        toDate(template.nextRunAt),
         now
       )
 
