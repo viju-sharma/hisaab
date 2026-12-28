@@ -108,7 +108,7 @@ export function SettleUpButton({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Record a payment</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="wrap-break-word">
             {fromName} paid {toName}. This only records what already happened —
             no money moves here.
           </DialogDescription>

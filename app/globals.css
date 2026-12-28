@@ -239,17 +239,18 @@
   .pt-safe {
     padding-top: max(env(safe-area-inset-top), 0px);
   }
-  /* Rows entering a list. The delay is set per row with --stagger. */
+  /* Rows entering a list. The delay is set per row with --stagger, and stops
+     growing after a few rows: a long history must not wait to be read. */
   .animate-row-in {
-    animation: row-in 320ms var(--ease-spring) both;
-    animation-delay: calc(var(--stagger, 0) * 28ms);
+    animation: row-in 240ms var(--ease-spring) both;
+    animation-delay: calc(min(var(--stagger, 0), 6) * 24ms);
   }
 }
 
 @keyframes row-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -262,6 +263,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

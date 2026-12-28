@@ -38,10 +38,10 @@ export default async function ExpenseDetailPage({
                 "Uncategorised"
               )}
             </p>
-            <h1 className="mt-1 font-display text-xl tracking-tight text-balance">
+            <h1 className="mt-1 font-display text-xl tracking-tight text-balance wrap-break-word">
               {expense.description}
             </h1>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-xs wrap-break-word text-muted-foreground">
               {format(expense.date, "d MMMM yyyy")} · added by{" "}
               {expense.createdBy.name ?? "someone"}
             </p>
@@ -76,7 +76,7 @@ export default async function ExpenseDetailPage({
         ) : null}
 
         {expense.notes ? (
-          <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap">
+          <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-sm wrap-break-word whitespace-pre-wrap">
             {expense.notes}
           </p>
         ) : null}

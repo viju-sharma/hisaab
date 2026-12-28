@@ -319,7 +319,7 @@ export const remindMember = defineAction(
       await import("@/lib/balance")
     const ledger = await loadLedger(groupId)
     const transfers = group.simplifyDebts
-      ? simplifyDebts(netBalances(ledger))
+      ? simplifyDebts(netBalances(ledger), pairwiseBalances(ledger))
       : pairwiseBalances(ledger)
     const debt = transfers.find(
       (entry) => entry.fromUserId === userId && entry.toUserId === user.id

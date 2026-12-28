@@ -67,14 +67,14 @@ export function CommentBox({
                 }}
               />
               <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-muted px-3 py-2">
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs wrap-break-word text-muted-foreground">
                   {comment.user.id === viewerId
                     ? "You"
                     : (comment.user.name ?? "Someone")}{" "}
                   ·{" "}
                   {formatDistanceToNow(comment.createdAt, { addSuffix: true })}
                 </p>
-                <p className="text-sm whitespace-pre-wrap">{comment.body}</p>
+                <p className="text-sm wrap-break-word whitespace-pre-wrap">{comment.body}</p>
               </div>
             </li>
           ))}

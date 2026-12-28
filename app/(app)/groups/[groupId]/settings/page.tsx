@@ -87,7 +87,7 @@ export default async function GroupSettingsPage({
           {group.description ? (
             <div className="flex justify-between gap-4">
               <dt className="text-muted-foreground">Note</dt>
-              <dd className="max-w-[60%] text-right">{group.description}</dd>
+              <dd className="max-w-[60%] text-right wrap-break-word">{group.description}</dd>
             </div>
           ) : null}
         </dl>

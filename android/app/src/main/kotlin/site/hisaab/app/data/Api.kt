@@ -6,6 +6,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -44,6 +45,9 @@ fun interface Tokens {
 class Api(private val baseUrl: String, private val tokens: Tokens, versionName: String) {
   private val agent = "HisaabAndroid/$versionName"
 
+  /** True once a request is refused even with a new token, which only signing in again can fix. */
+  val sessionEnded = MutableStateFlow(false)
+
   private val client =
     OkHttpClient.Builder()
       .connectTimeout(10, TimeUnit.SECONDS)
@@ -61,11 +65,15 @@ class Api(private val baseUrl: String, private val tokens: Tokens, versionName: 
       send("GET", path, null)
     }
 
-  suspend fun send(method: String, path: String, body: String?): JsonElement {
-    val first = attempt(method, path, body, fresh = false)
-    if (first.code != 401) return first.unwrap()
-    return attempt(method, path, body, fresh = true).unwrap()
-  }
+  suspend fun send(method: String, path: String, body: String?): JsonElement =
+    try {
+      var reply = attempt(method, path, body, fresh = false)
+      if (reply.code == 401) reply = attempt(method, path, body, fresh = true)
+      reply.unwrap().also { sessionEnded.value = false }
+    } catch (error: ApiException) {
+      if (error.problem == Problem.SignedOut) sessionEnded.value = true
+      throw error
+    }
 
   private class Reply(val code: Int, val text: String)
 

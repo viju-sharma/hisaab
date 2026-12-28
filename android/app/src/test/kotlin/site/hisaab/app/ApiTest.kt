@@ -50,6 +50,16 @@ class ApiTest {
   }
 
   @Test
+  fun `the session has ended only when a new token is refused too`() {
+    repeat(2) { reply(401, "{}") }
+    assertEquals(Problem.SignedOut, problem { api.get("me") }.problem)
+    assertTrue(api.sessionEnded.value)
+    reply(200, "{\"data\":1}")
+    runBlocking { api.get("me") }
+    assertEquals(false, api.sessionEnded.value)
+  }
+
+  @Test
   fun `says what went wrong and whether to try again`() {
     reply(400, """{"error":{"code":"rejected","message":"Settle up first."}}""")
     problem { api.send("POST", "x", null) }.let {

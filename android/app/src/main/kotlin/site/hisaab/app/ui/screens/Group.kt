@@ -446,12 +446,13 @@ private fun BalancesTab(page: GroupPage, ledger: Ledger?) {
   val group = page.group
   var simplified by rememberSaveable(group.simplifyDebts) { mutableStateOf(group.simplifyDebts) }
   val transfers = if (simplified) page.balances.simplified else page.balances.pairwise
+  val nothingToSimplify = page.balances.simplified.toSet() == page.balances.pairwise.toSet()
   Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     if (transfers.isEmpty()) {
       EmptyState(R.drawable.ic_check, "All settled up", "Nobody in this group owes anything.")
     } else {
-      SectionTitle(if (simplified) "Fewest payments to settle" else "Who owes whom") {
-        TextButton({ simplified = !simplified }) { Text(if (simplified) "Show each debt" else "Simplify") }
+      SectionTitle(if (simplified && !nothingToSimplify) "Fewest payments to settle" else "Who owes whom") {
+        if (!nothingToSimplify) TextButton({ simplified = !simplified }) { Text(if (simplified) "Show each debt" else "Simplify") }
       }
       PanelList(transfers) { TransferRow(it, page) }
     }

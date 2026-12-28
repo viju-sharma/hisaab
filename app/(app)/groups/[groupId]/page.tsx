@@ -172,17 +172,29 @@ export default async function GroupExpensesPage({
                     <span className="block truncate text-sm font-medium">
                       {expense.description}
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {expense.payers.length === 1
-                        ? `${expense.payers[0]!.name} paid`
-                        : `${expense.payers.length} people paid`}{" "}
-                      <Money
-                        minor={expense.amountMinor}
-                        currency={expense.currency}
-                      />
-                      {expense.commentCount > 0
-                        ? ` · ${expense.commentCount} comment${expense.commentCount === 1 ? "" : "s"}`
-                        : ""}
+                    {/* Only the name gives way when space is short: the amount
+                        is what people scan for. */}
+                    <span className="flex gap-1 text-xs whitespace-nowrap text-muted-foreground">
+                      <span className="min-w-0 truncate">
+                        {expense.payers.length === 1
+                          ? expense.payers[0]!.userId === viewerId
+                            ? "You"
+                            : expense.payers[0]!.name
+                          : `${expense.payers.length} people`}
+                      </span>
+                      <span className="shrink-0">
+                        paid{" "}
+                        <Money
+                          minor={expense.amountMinor}
+                          currency={expense.currency}
+                        />
+                      </span>
+                      {expense.commentCount > 0 ? (
+                        <span className="hidden shrink-0 sm:inline">
+                          · {expense.commentCount} comment
+                          {expense.commentCount === 1 ? "" : "s"}
+                        </span>
+                      ) : null}
                     </span>
                   </span>
 

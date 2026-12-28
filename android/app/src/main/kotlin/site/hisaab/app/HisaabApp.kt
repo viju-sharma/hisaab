@@ -13,6 +13,7 @@ import com.clerk.api.Clerk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -59,9 +60,11 @@ class Container(private val app: Application) {
   val notifier = Notifier(app)
   val auth = Auth(scope, prefs)
   private val dao = Room.databaseBuilder(app, StoreDatabase::class.java, "hisaab.db").build().dao()
+  private val api = Api(BuildConfig.API_URL, auth, BuildConfig.VERSION_NAME)
+  val sessionEnded: StateFlow<Boolean> = api.sessionEnded
   val repository =
     Repository(
-      api = Api(BuildConfig.API_URL, auth, BuildConfig.VERSION_NAME),
+      api = api,
       dao = dao,
       scope = scope,
       scheduleSend = { Sync.sendSoon(app) },
@@ -96,6 +99,8 @@ class Container(private val app: Application) {
     }
     Sync.keepFresh(app)
     registerForPush()
+    // Whatever waited for them to sign in again.
+    scope.launch { repository.flush() }
   }
 
   fun registerForPush() {
@@ -144,6 +149,15 @@ class Container(private val app: Application) {
     }
     auth.signOut()
     wipe()
+  }
+
+  /**
+   * Back to the sign-in screen, keeping this phone's copy and anything not sent yet. The same person
+   * signing in again carries on where they were; [claim] clears it for anyone else.
+   */
+  suspend fun signInAgain() {
+    auth.signOut()
+    api.sessionEnded.value = false
   }
 
   /** Clerk holds the name; our own row is set too, so groups see it without waiting for a webhook. */

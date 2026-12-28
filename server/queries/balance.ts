@@ -39,8 +39,8 @@ export async function getGroupBalances(groupId: string) {
   const nets = netBalances(ledger)
   // Both views are computed: simplified for settling up, pairwise for "why do I
   // owe this?". The group's preference only decides which one leads.
-  const simplified = simplifyDebts(nets)
   const pairwise = pairwiseBalances(ledger)
+  const simplified = simplifyDebts(nets, pairwise)
 
   const decorate = (transfers: typeof simplified) =>
     transfers.map((transfer) => ({
@@ -170,7 +170,7 @@ export async function listPeople() {
   for (const group of groups) {
     const ledger = ledgers.get(group.id)!
     const transfers = group.simplifyDebts
-      ? simplifyDebts(netBalances(ledger))
+      ? simplifyDebts(netBalances(ledger), pairwiseBalances(ledger))
       : pairwiseBalances(ledger)
 
     for (const member of group.members) {

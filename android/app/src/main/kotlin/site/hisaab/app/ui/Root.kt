@@ -55,6 +55,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.launch
 import site.hisaab.app.BuildConfig
 import site.hisaab.app.Container
 import site.hisaab.app.R
@@ -62,6 +63,7 @@ import site.hisaab.app.auth.AuthState
 import site.hisaab.app.core.DeepLink
 import site.hisaab.app.data.Endpoints
 import site.hisaab.app.ui.components.AppIcon
+import site.hisaab.app.ui.components.Confirm
 import site.hisaab.app.ui.components.EmptyState
 import site.hisaab.app.ui.components.PrimaryButton
 import site.hisaab.app.ui.screens.AccountScreen
@@ -138,6 +140,19 @@ private fun SignedIn(container: Container, link: String?, onLinkOpened: () -> Un
   if ((home?.minAndroidVersion ?: 0) > BuildConfig.VERSION_CODE) {
     UpdateRequired()
     return
+  }
+
+  val sessionEnded by container.sessionEnded.collectAsStateWithLifecycle()
+  var later by rememberSaveable { mutableStateOf(false) }
+  if (sessionEnded && !later) {
+    Confirm(
+      "Your session has ended",
+      "Sign in again to carry on. Anything not sent yet is kept, and goes out once you're back in.",
+      confirm = "Sign in",
+      onConfirm = { container.scope.launch { container.signInAgain() } },
+      onDismiss = { later = true },
+      danger = false,
+    )
   }
 
   val top = stack.lastOrNull()

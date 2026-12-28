@@ -22,6 +22,19 @@ export default async function GroupBalancesPage({
     ? "Who spent with whom"
     : "Fewest payments"
 
+  // With nothing to simplify the two lists match; showing both reads as twice
+  // the debts.
+  const sameDebts =
+    lead.length === alternate.length &&
+    lead.every((one) =>
+      alternate.some(
+        (other) =>
+          other.fromUserId === one.fromUserId &&
+          other.toUserId === one.toUserId &&
+          other.amountMinor === one.amountMinor
+      )
+    )
+
   const me = data.balances.find((entry) => entry.userId === data.viewerId)
 
   return (
@@ -137,7 +150,7 @@ export default async function GroupBalancesPage({
         </ul>
       </section>
 
-      {alternate.length > 0 ? (
+      {alternate.length > 0 && !sameDebts ? (
         <section>
           <SectionHeading>{alternateLabel}</SectionHeading>
           <ul className="divide-y overflow-hidden rounded-2xl border border-dashed">
