@@ -57,6 +57,20 @@ export function formatMoney(
   return formatted
 }
 
+/// For chart labels, where there is room for "₹36K" and nothing longer.
+export function formatMoneyShort(
+  minor: Minor,
+  currency: string = DEFAULT_CURRENCY
+): string {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+    notation: "compact",
+    maximumSignificantDigits: 3,
+  }).format(minorToMajor(minor, currency))
+}
+
 export function sumMinor(values: Iterable<Minor>): Minor {
   let total = 0
   for (const value of values) total += value

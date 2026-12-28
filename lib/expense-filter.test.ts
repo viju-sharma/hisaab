@@ -13,15 +13,17 @@ const split = (ids: string[], each: number) =>
 
 const dinner = {
   id: "dinner",
+  description: "Dinner",
   groupAmountMinor: 90_000,
   date: new Date("2026-12-10"),
-  category: { id: "food" },
+  category: { id: "food", label: "Food" },
   createdBy: { id: "chandra" },
   payers: [{ userId: "asha", amountMinor: 90_000 }],
   splits: split(["asha", "biju", "chandra"], 30_000),
 }
 const cab = {
   id: "cab",
+  description: "Cab",
   groupAmountMinor: 60_000,
   date: new Date("2026-12-12"),
   category: null,

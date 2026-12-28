@@ -39,6 +39,9 @@ data class MoneyColors(
   val settled: Color,
   val brand: Color,
   val onBrand: Color,
+  /** Categories in a chart. The order keeps neighbours apart for colour-blind readers. */
+  val chart: List<Color>,
+  val chartOther: Color,
 )
 
 private val LightMoney =
@@ -50,6 +53,8 @@ private val LightMoney =
     settled = Color(0xFF67625C),
     brand = Color(0xFFF3A230),
     onBrand = Color(0xFF2B1401),
+    chart = listOf(Color(0xFF257DE0), Color(0xFFF47230), Color(0xFF00B894), Color(0xFFF2A600), Color(0xFFEE7FAC)),
+    chartOther = Color(0xFFA8A198),
   )
 private val DarkMoney =
   MoneyColors(
@@ -60,6 +65,8 @@ private val DarkMoney =
     settled = Color(0xFF9E9992),
     brand = Color(0xFFFFB03B),
     onBrand = Color(0xFF260F00),
+    chart = listOf(Color(0xFF338CED), Color(0xFFE76624), Color(0xFF00A888), Color(0xFFD28E05), Color(0xFFE24D8B)),
+    chartOther = Color(0xFF6F6A63),
   )
 
 private val Light =

@@ -8,6 +8,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,9 +19,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -33,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +69,7 @@ import site.hisaab.app.R
 import site.hisaab.app.core.LedgerFilter
 import site.hisaab.app.core.Ledgers
 import site.hisaab.app.core.Money
+import site.hisaab.app.core.Period
 import site.hisaab.app.core.Slice
 import site.hisaab.app.core.day
 import site.hisaab.app.data.Balances
@@ -119,6 +125,7 @@ fun GroupScreen(id: String, startTab: Int) {
   var tab by rememberSaveable { mutableStateOf(startTab) }
   val data = page.value
   val list = rememberLazyListState()
+  val scope = rememberCoroutineScope()
   val expanded by remember { derivedStateOf { list.firstVisibleItemIndex == 0 } }
 
   Box(Modifier.fillMaxSize()) {
@@ -147,7 +154,14 @@ fun GroupScreen(id: String, startTab: Int) {
             when (tab) {
               0 -> expenses(data, ledger, waiting, filter) { filter = it }
               1 -> item(key = "balances") { BalancesTab(data, ledger.value) }
-              else -> item(key = "insights") { InsightsTab(data, ledger.value) }
+              else -> item(key = "insights") { 
+                InsightsTab(data, ledger.value) { category, period ->
+                  filter = LedgerFilter(categoryKey = category, period = period)
+                  ui.tick()
+                  tab = 0
+                  scope.launch { list.scrollToItem(0) }
+                }
+              }
             }
           }
         }
@@ -249,8 +263,8 @@ private fun InviteButton(page: GroupPage, modifier: Modifier) {
 
 private val FilterSaver =
   androidx.compose.runtime.saveable.listSaver<LedgerFilter, Any?>(
-    save = { listOf(it.text, it.payerId, it.categoryKey, it.onlyMine) },
-    restore = { LedgerFilter(it[0] as String, it[1] as String?, it[2] as String?, it[3] as Boolean) },
+    save = { listOf(it.text, it.payerId, it.categoryKey, it.onlyMine, it.period.name) },
+    restore = { LedgerFilter(it[0] as String, it[1] as String?, it[2] as String?, it[3] as Boolean, Period.valueOf(it[4] as String)) },
   )
 
 private fun LazyListScope.expenses(
@@ -336,6 +350,7 @@ private fun FilterBar(page: GroupPage, ledger: Ledger, filter: LedgerFilter, onF
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       if (filter.count > 0) Choice("Clear", false, { onFilter(LedgerFilter(text = filter.text)) }, icon = R.drawable.ic_x)
       Choice("Mine", filter.onlyMine, { onFilter(filter.copy(onlyMine = !filter.onlyMine)) })
+      Choice(if (filter.period == Period.Always) "When" else filter.period.label, filter.period != Period.Always, { picking = "period" }, icon = R.drawable.ic_calendar)
       Choice(filter.payerId?.let { id -> "Paid by ${nameOf(id, page)}" } ?: "Paid by", filter.payerId != null, { picking = "payer" }, icon = R.drawable.ic_user)
       if (categories.isNotEmpty()) {
         Choice(categories.find { it.key == filter.categoryKey }?.label ?: "Category", filter.categoryKey != null, { picking = "category" }, icon = R.drawable.ic_filter)
@@ -343,6 +358,7 @@ private fun FilterBar(page: GroupPage, ledger: Ledger, filter: LedgerFilter, onF
     }
   }
   when (picking) {
+    "period" -> PickSheet("When", Period.entries, { it == filter.period }, { picking = null }, { onFilter(filter.copy(period = it)) }, { it.label })
     "payer" ->
       PickSheet("Paid by", page.group.members, { it.userId == filter.payerId }, { picking = null }, { onFilter(filter.copy(payerId = it.userId.takeIf { id -> id != filter.payerId })) }, { nameOf(it.userId, page) }, leading = { Avatar(it.name, it.imageUrl) })
     "category" ->
@@ -487,7 +503,9 @@ private fun TransferRow(transfer: Balances.Transfer, page: GroupPage) {
   Column {
     ListRow(
       leading = { Avatar(transfer.fromName, transfer.fromImageUrl) },
-      title = "${payName(transfer.fromUserId, transfer.fromName, page).sentence()} ${if (transfer.fromUserId == viewer) "owe" else "owes"} ${payName(transfer.toUserId, transfer.toName, page)}",
+      title = payName(transfer.fromUserId, transfer.fromName, page).sentence(),
+      // On its own line, so a long name can never hide who is owed.
+      subtitle = "${if (transfer.fromUserId == viewer) "owe" else "owes"} ${payName(transfer.toUserId, transfer.toName, page)}",
       trailing = {
         Text(
           Money.format(transfer.amountMinor, page.group.currency),
@@ -521,7 +539,7 @@ private fun Bar(fraction: Float, color: androidx.compose.ui.graphics.Color, modi
 // --- Insights ----------------------------------------------------------------------------------
 
 @Composable
-private fun InsightsTab(page: GroupPage, ledger: Ledger?) {
+private fun InsightsTab(page: GroupPage, ledger: Ledger?, onCategory: (String?, Period) -> Unit) {
   val ui = LocalUi.current
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
@@ -530,8 +548,12 @@ private fun InsightsTab(page: GroupPage, ledger: Ledger?) {
 
   val currency = page.group.currency
   val names = remember(page) { page.group.members.associate { it.userId to it.name } }
-  val insights = remember(ledger, names) { Ledgers.insights(ledger, page.group.viewer.userId, names, LocalDate.now()) }
+  var period by rememberSaveable { mutableStateOf(Period.Always) }
+  val insights = remember(ledger, names, period) { Ledgers.insights(ledger, page.group.viewer.userId, names, LocalDate.now(), period) }
   Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Period.entries.forEach { Choice(it.label, it == period, { period = it }) }
+    }
     Panel {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column {
@@ -544,12 +566,15 @@ private fun InsightsTab(page: GroupPage, ledger: Ledger?) {
         }
       }
     }
-    SectionTitle("By month")
-    Months(insights.byMonth, currency)
-    SectionTitle("By category")
-    PanelList(insights.byCategory) { SliceRow(it, currency) { AppIcon(categoryIcon(it.key), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) } }
-    SectionTitle("Each person's share")
+    if (insights.totalMinor > 0) {
+      SectionTitle("Where it went")
+      Panel { Donut(Ledgers.ring(insights.byCategory), insights.totalMinor, currency) }
+      PanelList(insights.byCategory) { slice -> CategoryRow(slice, currency) { onCategory(slice.key, period) } }
+      SectionTitle("Each person's share")
+    }
     PanelList(insights.byPerson) { slice -> SliceRow(slice, currency) { Avatar(slice.label, page.group.members.find { it.userId == slice.key }?.imageUrl, size = 24.dp) } }
+    SectionTitle("Last six months")
+    Months(insights.byMonth, currency)
     SecondaryButton(
       "Export as spreadsheet",
       {
@@ -579,6 +604,56 @@ private fun InsightsTab(page: GroupPage, ledger: Ledger?) {
       Modifier.fillMaxWidth(),
       icon = R.drawable.ic_download,
     )
+  }
+}
+
+/** The split at a glance. The rows under it carry the names and exact figures. */
+@Composable
+private fun Donut(slices: List<Slice>, total: Long, currency: String) {
+  val colors = MaterialTheme.money
+  val drawn = remember { androidx.compose.animation.core.Animatable(0f) }
+  LaunchedEffect(Unit) { drawn.animateTo(1f, androidx.compose.animation.core.tween(600, easing = site.hisaab.app.ui.theme.Settle)) }
+  val summary = "Spending by category: " + slices.joinToString { "${it.label} ${percent(it.fraction)}" }
+  Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
+    androidx.compose.foundation.Canvas(Modifier.size(176.dp).semantics { contentDescription = summary }) {
+      val width = 24.dp.toPx()
+      val gap = if (slices.size > 1) 2.dp.toPx() / (size.minDimension - width) * 114.6f else 0f
+      var start = -90f
+      slices.forEach { slice ->
+        val sweep = slice.fraction * 360f * drawn.value
+        drawArc(
+          slice.color?.let { colors.chart[it] } ?: colors.chartOther,
+          start,
+          (sweep - gap).coerceAtLeast(0.8f),
+          useCenter = false,
+          topLeft = androidx.compose.ui.geometry.Offset(width / 2, width / 2),
+          size = androidx.compose.ui.geometry.Size(size.width - width, size.height - width),
+          style = androidx.compose.ui.graphics.drawscope.Stroke(width),
+        )
+        start += sweep
+      }
+    }
+    Column(Modifier.width(112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+      Text("Total", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text(Money.format(total, currency), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+    }
+  }
+}
+
+private fun percent(fraction: Float): String = if (fraction > 0 && fraction < 0.01f) "<1%" else "${"%.0f".format(fraction * 100)}%"
+
+@Composable
+private fun CategoryRow(slice: Slice, currency: String, onClick: () -> Unit) {
+  val colors = MaterialTheme.money
+  Row(
+    Modifier.fillMaxWidth().then(if (slice.key != null) Modifier.clickable(onClickLabel = "See these expenses", onClick = onClick) else Modifier).heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp).semantics(mergeDescendants = true) {},
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraSmall).background(slice.color?.let { colors.chart[it] } ?: colors.chartOther))
+    Text(slice.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(Money.format(slice.amountMinor, currency), style = MaterialTheme.typography.titleSmall)
+    Text(percent(slice.fraction), Modifier.widthIn(min = 34.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End)
   }
 }
 

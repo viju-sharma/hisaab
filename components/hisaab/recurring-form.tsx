@@ -214,7 +214,7 @@ export function RecurringForm({
                 })
               }
               className={cn(
-                "rounded-full border px-3 py-1.5 text-sm transition-all active:translate-y-px",
+                "max-w-44 truncate rounded-full border px-3 py-1.5 text-sm transition-all active:translate-y-px",
                 selected.has(member.userId)
                   ? "border-primary bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-muted"

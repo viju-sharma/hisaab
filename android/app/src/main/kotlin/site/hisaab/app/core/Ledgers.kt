@@ -14,26 +14,50 @@ fun Time.day(): LocalDate = atZone(ZoneOffset.UTC).toLocalDate()
 /** Something that happened at a moment, on the reader's own calendar. */
 fun Time.localDay(zone: ZoneId = ZoneId.systemDefault()): LocalDate = atZone(zone).toLocalDate()
 
+/** The periods people ask for by name. Null at either end means no limit. */
+enum class Period(val label: String) {
+  Always("Any time"),
+  ThisMonth("This month"),
+  LastMonth("Last month"),
+  ThreeMonths("Last 3 months"),
+  ThisYear("This year");
+
+  fun contains(day: LocalDate, today: LocalDate): Boolean {
+    val month = YearMonth.from(today)
+    val its = YearMonth.from(day)
+    return when (this) {
+      Always -> true
+      ThisMonth -> its == month
+      LastMonth -> its == month.minusMonths(1)
+      ThreeMonths -> its in month.minusMonths(2)..month
+      ThisYear -> day.year == today.year
+    }
+  }
+}
+
 data class LedgerFilter(
   val text: String = "",
   val payerId: String? = null,
   val categoryKey: String? = null,
   val onlyMine: Boolean = false,
+  val period: Period = Period.Always,
 ) {
   /** Text is excluded: it has its own field and is always visible. */
   val count: Int
-    get() = listOf(payerId != null, categoryKey != null, onlyMine).count { it }
+    get() = listOf(payerId != null, categoryKey != null, onlyMine, period != Period.Always).count { it }
 
-  fun matches(expense: ExpenseRow): Boolean =
+  fun matches(expense: ExpenseRow, today: LocalDate = LocalDate.now()): Boolean =
     (text.isBlank() ||
       expense.description.contains(text.trim(), ignoreCase = true) ||
       expense.category?.label?.contains(text.trim(), ignoreCase = true) == true) &&
       (payerId == null || expense.payers.any { it.userId == payerId }) &&
       (categoryKey == null || expense.category?.key == categoryKey) &&
-      (!onlyMine || expense.involvesMe)
+      (!onlyMine || expense.involvesMe) &&
+      period.contains(expense.date.day(), today)
 }
 
-data class Slice(val key: String?, val label: String, val amountMinor: Long, val fraction: Float)
+/** [color] is the place in the chart's colours, or null for the grey everything else shares. */
+data class Slice(val key: String?, val label: String, val amountMinor: Long, val fraction: Float, val color: Int? = null)
 
 data class Insights(
   val totalMinor: Long,
@@ -46,13 +70,33 @@ data class Insights(
 )
 
 object Ledgers {
-  fun insights(ledger: Ledger, viewerId: String, names: Map<String, String>, today: LocalDate): Insights {
-    val expenses = ledger.expenses
+  /** More slices than this stop being readable, so the rest share one. */
+  const val CHART_COLORS = 5
+
+  /** What the ring draws: the coloured categories in colour order, then one slice for the rest. */
+  fun ring(slices: List<Slice>): List<Slice> {
+    val (named, rest) = slices.partition { it.color != null }
+    val other = rest.sumOf { it.amountMinor }
+    return named.sortedBy { it.color } + if (other > 0) listOf(Slice(null, "Other", other, rest.sumOf { it.fraction.toDouble() }.toFloat())) else emptyList()
+  }
+
+  fun insights(ledger: Ledger, viewerId: String, names: Map<String, String>, today: LocalDate, period: Period = Period.Always): Insights {
+    val expenses = ledger.expenses.filter { period.contains(it.date.day(), today) }
+    // Ranked over the whole history, so a category keeps its colour whichever period is picked.
+    val coloured =
+      ledger.expenses
+        .filter { it.category != null }
+        .groupBy { it.category?.key }
+        .mapValues { (_, rows) -> rows.sumOf { it.groupAmountMinor } }
+        .entries
+        .sortedByDescending { it.value }
+        .take(CHART_COLORS)
+        .map { it.key }
     val total = expenses.sumOf { it.groupAmountMinor }
     fun slice(key: String?, label: String, amount: Long) =
       Slice(key, label, amount, if (total == 0L) 0f else (amount.toDouble() / total).toFloat())
 
-    val months = expenses.groupBy { YearMonth.from(it.date.day()) }.mapValues { (_, rows) -> rows.sumOf { it.groupAmountMinor } }
+    val months = ledger.expenses.groupBy { YearMonth.from(it.date.day()) }.mapValues { (_, rows) -> rows.sumOf { it.groupAmountMinor } }
     val current = YearMonth.from(today)
     val last = maxOf(months.keys.maxOrNull() ?: current, current)
     return Insights(
@@ -62,7 +106,7 @@ object Ledgers {
       byCategory =
         expenses
           .groupBy { it.category?.key }
-          .map { (key, rows) -> slice(key, rows.first().category?.label ?: "Uncategorised", rows.sumOf { it.groupAmountMinor }) }
+          .map { (key, rows) -> slice(key, rows.first().category?.label ?: "Uncategorised", rows.sumOf { it.groupAmountMinor }).copy(color = coloured.indexOf(key).takeIf { key != null && it >= 0 }) }
           .sortedByDescending { it.amountMinor },
       byPerson =
         expenses

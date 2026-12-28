@@ -3,6 +3,10 @@ import type { Minor } from "@/lib/money"
 /// What the expense list is narrowed to. It lives in the URL rather than in
 /// component state, so a filtered view survives a refresh and the back button.
 export type ExpenseFilter = {
+  /// Words to find in the description or category.
+  text: string
+  /// Only what the viewer paid for or shares in.
+  mine: boolean
   /// Matches an expense any of these people paid towards. Empty means anyone.
   paidBy: string[]
   addedBy: string | null
@@ -13,9 +17,10 @@ export type ExpenseFilter = {
 }
 
 export type FilterableExpense = {
+  description: string
   groupAmountMinor: Minor
   date: Date
-  category: { id: string } | null
+  category: { id: string; label: string } | null
   createdBy: { id: string }
   payers: { userId: string; amountMinor: Minor }[]
   splits: { userId: string; amountMinor: Minor }[]
@@ -36,6 +41,8 @@ export function parseExpenseFilter(params: SearchParams): ExpenseFilter {
   }
 
   return {
+    text: (one("q") ?? "").trim().slice(0, 60),
+    mine: one("mine") === "1",
     paidBy: [...new Set((one("paidBy") ?? "").split(",").filter(Boolean))],
     addedBy: one("addedBy"),
     categoryId: one("category"),
@@ -51,6 +58,8 @@ export function expenseFilterQuery(
   extra: Record<string, string> = {}
 ) {
   const params = new URLSearchParams()
+  if (filter.text) params.set("q", filter.text)
+  if (filter.mine) params.set("mine", "1")
   if (filter.paidBy.length > 0) params.set("paidBy", filter.paidBy.join(","))
   if (filter.addedBy) params.set("addedBy", filter.addedBy)
   if (filter.categoryId) params.set("category", filter.categoryId)
@@ -62,17 +71,57 @@ export function expenseFilterQuery(
   return query ? `?${query}` : ""
 }
 
+const calendarDay = (year: number, month: number, day: number) =>
+  new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10)
+
+/// The periods people ask for by name, so nobody has to fill in two dates for
+/// them. `today` is read on the viewer's own calendar.
+export function datePresets(today: Date) {
+  const year = today.getFullYear()
+  const month = today.getMonth()
+  const months = (first: number, last: number) => ({
+    from: calendarDay(year, month + first, 1),
+    to: calendarDay(year, month + last + 1, 0),
+  })
+  return [
+    { label: "Any time", from: null, to: null },
+    { label: "This month", ...months(0, 0) },
+    { label: "Last month", ...months(-1, -1) },
+    { label: "Last 3 months", ...months(-2, 0) },
+    {
+      label: "This year",
+      from: calendarDay(year, 0, 1),
+      to: calendarDay(year, 11, 31),
+    },
+  ]
+}
+
 export function isFiltered(filter: ExpenseFilter) {
   return expenseFilterQuery(filter) !== ""
 }
 
 export function filterExpenses<T extends FilterableExpense>(
   expenses: T[],
-  filter: ExpenseFilter
+  filter: ExpenseFilter,
+  viewerId?: string
 ): T[] {
   const paidBy = new Set(filter.paidBy)
+  const text = filter.text.toLowerCase()
 
   return expenses.filter((expense) => {
+    if (
+      text &&
+      !expense.description.toLowerCase().includes(text) &&
+      !expense.category?.label.toLowerCase().includes(text)
+    )
+      return false
+    if (
+      filter.mine &&
+      ![...expense.payers, ...expense.splits].some(
+        (entry) => entry.userId === viewerId && entry.amountMinor !== 0
+      )
+    )
+      return false
     if (
       paidBy.size > 0 &&
       !expense.payers.some(

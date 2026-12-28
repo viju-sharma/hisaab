@@ -10,6 +10,7 @@ import org.junit.Test
 import site.hisaab.app.core.ExpenseDraft
 import site.hisaab.app.core.LedgerFilter
 import site.hisaab.app.core.Ledgers
+import site.hisaab.app.core.Period
 import site.hisaab.app.core.SplitMode
 import site.hisaab.app.data.Author
 import site.hisaab.app.data.Category
@@ -56,6 +57,24 @@ class LedgerTest {
     assertEquals("2026-12-05,Bina paid Asha,Payment,20.00,INR,20.00,-20.00,20.00", lines[1])
     assertTrue(lines[3], lines[3].contains("\"'=HYPERLINK(\"\"x\"\")\""))
     for (line in lines.drop(1)) assertEquals(0.0, line.split(",").takeLast(2).sumOf { it.toDouble() }, 0.0)
+  }
+
+  @Test
+  fun `periods are whole months and colours do not move between them`() {
+    val today = LocalDate.parse("2027-01-31")
+    fun days(period: Period) = listOf("2026-10-31", "2026-11-01", "2026-12-31", "2027-01-01").filter { period.contains(LocalDate.parse(it), today) }
+    assertEquals(listOf("2027-01-01"), days(Period.ThisMonth))
+    assertEquals(listOf("2026-12-31"), days(Period.LastMonth))
+    assertEquals(listOf("2026-11-01", "2026-12-31", "2027-01-01"), days(Period.ThreeMonths))
+    assertEquals(listOf("2027-01-01"), days(Period.ThisYear))
+
+    val now = LocalDate.parse("2026-12-28")
+    val all = Ledgers.insights(ledger, "a", names, now)
+    val month = Ledgers.insights(ledger, "a", names, now, Period.ThisMonth)
+    assertEquals(10000, month.totalMinor)
+    assertEquals(all.byMonth, month.byMonth)
+    assertEquals(0, month.byCategory.single().color)
+    assertEquals(listOf("Food" to 10000L, "Other" to 5001L), Ledgers.ring(all.byCategory).map { it.label to it.amountMinor })
   }
 
   @Test

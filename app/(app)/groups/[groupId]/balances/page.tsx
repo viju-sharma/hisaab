@@ -1,5 +1,3 @@
-import { ArrowRight } from "lucide-react"
-
 import { MemberAvatar } from "@/components/hisaab/member-avatar"
 import { Money, BalanceAmount, balanceLabel } from "@/components/hisaab/money"
 import { SettleUpButton } from "@/components/hisaab/settle-up"
@@ -52,7 +50,11 @@ export default async function GroupBalancesPage({
       </section>
 
       <section>
-        <SectionHeading>{data.simplifyDebts ? "Settle up in the fewest payments" : "Who owes whom"}</SectionHeading>
+        <SectionHeading>
+          {data.simplifyDebts && !sameDebts
+            ? "Settle up in the fewest payments"
+            : "Who owes whom"}
+        </SectionHeading>
 
         {lead.length === 0 ? (
           <p className="rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
@@ -64,7 +66,7 @@ export default async function GroupBalancesPage({
               <li
                 key={`${transfer.fromUserId}-${transfer.toUserId}`}
                 style={{ "--stagger": index } as React.CSSProperties}
-                className="animate-row-in flex items-center gap-1.5 px-4 py-3 sm:gap-3"
+                className="animate-row-in flex items-center gap-3 px-4 py-3"
               >
                 <MemberAvatar
                   member={{
@@ -73,35 +75,28 @@ export default async function GroupBalancesPage({
                     imageUrl: transfer.fromImageUrl,
                   }}
                 />
-                <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
-                <MemberAvatar
-                  member={{
-                    userId: transfer.toUserId,
-                    name: transfer.toName,
-                    imageUrl: transfer.toImageUrl,
-                  }}
-                />
-
                 {/* On a phone the amount drops under the names: side by side,
-                    two avatars, an amount and a button leave a long name
-                    nowhere to go. */}
+                    an amount and a button leave a long name nowhere to go. */}
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm sm:flex-row sm:items-center sm:gap-3">
-                  <span className="min-w-0 wrap-break-word sm:flex-1">
-                    <span className="font-medium">
+                  <span className="min-w-0 sm:flex-1">
+                    <span className="line-clamp-2 font-medium wrap-anywhere">
                       {transfer.fromUserId === data.viewerId
                         ? "You"
                         : transfer.fromName}
-                    </span>{" "}
-                    <span className="text-muted-foreground">
-                      {transfer.fromUserId === data.viewerId ? "owe" : "owes"}
-                    </span>{" "}
-                    <span className="font-medium">
-                      {transfer.toUserId === data.viewerId ? "you" : transfer.toName}
+                    </span>
+                    <span className="line-clamp-2 wrap-anywhere text-muted-foreground">
+                      {transfer.fromUserId === data.viewerId ? "owe" : "owes"}{" "}
+                      {transfer.toUserId === data.viewerId
+                        ? "you"
+                        : transfer.toName}
                     </span>
                   </span>
 
                   <span className="shrink-0 font-medium">
-                    <Money minor={transfer.amountMinor} currency={data.currency} />
+                    <Money
+                      minor={transfer.amountMinor}
+                      currency={data.currency}
+                    />
                   </span>
                 </div>
 
@@ -124,7 +119,10 @@ export default async function GroupBalancesPage({
         <SectionHeading>Everyone</SectionHeading>
         <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
           {data.balances.map((entry) => (
-            <li key={entry.userId} className="flex items-center gap-3 px-4 py-3">
+            <li
+              key={entry.userId}
+              className="flex items-center gap-3 px-4 py-3"
+            >
               <MemberAvatar member={entry} />
               <span className="min-w-0 flex-1 truncate text-sm">
                 {entry.name}
