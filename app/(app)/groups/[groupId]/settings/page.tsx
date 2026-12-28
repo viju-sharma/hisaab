@@ -3,6 +3,7 @@ import { headers } from "next/headers"
 import { InviteCard } from "@/components/hisaab/invite-card"
 import { MemberAvatar } from "@/components/hisaab/member-avatar"
 import { GroupDangerZone } from "@/components/hisaab/group-danger-zone"
+import { SimplifyDebtsSwitch } from "@/components/hisaab/simplify-debts-switch"
 import { Badge } from "@/components/ui/badge"
 import { SectionHeading } from "@/components/hisaab/section-heading"
 import { getGroupDetail } from "@/server/queries/group"
@@ -70,7 +71,18 @@ export default async function GroupSettingsPage({
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">Simplify debts</dt>
-            <dd className="font-medium">{group.simplifyDebts ? "On" : "Off"}</dd>
+            <dd className="font-medium">
+              {isAdmin ? (
+                <SimplifyDebtsSwitch
+                  groupId={group.id}
+                  enabled={group.simplifyDebts}
+                />
+              ) : group.simplifyDebts ? (
+                "On"
+              ) : (
+                "Off"
+              )}
+            </dd>
           </div>
           {group.description ? (
             <div className="flex justify-between gap-4">

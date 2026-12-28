@@ -120,7 +120,10 @@ export const updateGroup = defineAction(
         group.id.eq(groupId)
       ).update({
         ...changes,
-        description: changes.description === "" ? null : changes.description,
+        // Only touched when sent, so changing another setting keeps the note.
+        ...(changes.description !== undefined && {
+          description: changes.description || null,
+        }),
         updatedAt: now(),
       })
 
@@ -143,6 +146,8 @@ export const updateGroup = defineAction(
     })
 
     revalidatePath(`/groups/${groupId}`)
+    revalidatePath(`/groups/${groupId}/balances`)
+    revalidatePath(`/groups/${groupId}/settings`)
     return { groupId }
   }
 )

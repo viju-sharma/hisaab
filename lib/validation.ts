@@ -25,16 +25,25 @@ export const groupTypeSchema = z.enum([
   "OTHER",
 ])
 
-export const createGroupSchema = z.object({
+/// No defaults here: Zod applies them even through .partial(), so an update
+/// would overwrite every field the caller left out.
+const groupFieldsSchema = z.object({
   name: z.string().trim().min(1, "Give the group a name.").max(60),
   description: z.string().trim().max(280).optional().or(z.literal("")),
-  type: groupTypeSchema.default("OTHER"),
-  colorKey: z.string().min(1).max(24).default("ink"),
-  currency: currency.default("INR"),
-  simplifyDebts: z.boolean().default(true),
+  type: groupTypeSchema,
+  colorKey: z.string().min(1).max(24),
+  currency,
+  simplifyDebts: z.boolean(),
 })
 
-export const updateGroupSchema = createGroupSchema.partial().extend({
+export const createGroupSchema = groupFieldsSchema.extend({
+  type: groupFieldsSchema.shape.type.default("OTHER"),
+  colorKey: groupFieldsSchema.shape.colorKey.default("ink"),
+  currency: groupFieldsSchema.shape.currency.default("INR"),
+  simplifyDebts: groupFieldsSchema.shape.simplifyDebts.default(true),
+})
+
+export const updateGroupSchema = groupFieldsSchema.partial().extend({
   groupId: id,
 })
 
