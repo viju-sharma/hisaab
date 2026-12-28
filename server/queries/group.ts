@@ -18,23 +18,38 @@ export type MemberSummary = {
 /// Selects deliberately exclude the Numeric columns: no read path needs the raw
 /// exchange rate, and the group-currency figures are already denormalised.
 export async function loadGroupLedger(groupId: string): Promise<GroupLedger> {
+  const ledgers = await loadGroupLedgers([groupId])
+  return ledgers.get(groupId)!
+}
+
+/// Every requested group's ledger in one pair of queries, however many groups
+/// there are. The home screen needs all of them at once, and a pair per group
+/// made it slower with every group someone joined.
+export async function loadGroupLedgers(
+  groupIds: string[]
+): Promise<Map<string, GroupLedger>> {
+  const ledgers = new Map<string, GroupLedger>(
+    groupIds.map((id) => [id, { expenses: [], settlements: [] }])
+  )
+  if (groupIds.length === 0) return ledgers
+
   const [expenses, settlements] = await Promise.all([
-    db.orm.public.Expense.where((expense) => expense.groupId.eq(groupId))
+    db.orm.public.Expense.where((expense) => expense.groupId.in(groupIds))
       .where((expense) => expense.deletedAt.isNull())
-      .select("id")
+      .select("id", "groupId")
       .include("payers", (payer) => payer.select("userId", "groupAmountMinor"))
       .include("splits", (split) => split.select("userId", "groupAmountMinor"))
       .all(),
     db.orm.public.Settlement.where((settlement) =>
-      settlement.groupId.eq(groupId)
+      settlement.groupId.in(groupIds)
     )
       .where((settlement) => settlement.deletedAt.isNull())
-      .select("fromUserId", "toUserId", "groupAmountMinor")
+      .select("groupId", "fromUserId", "toUserId", "groupAmountMinor")
       .all(),
   ])
 
-  return {
-    expenses: expenses.map((expense) => ({
+  for (const expense of expenses) {
+    ledgers.get(expense.groupId)!.expenses.push({
       payers: expense.payers.map((payer) => ({
         userId: payer.userId,
         amountMinor: payer.groupAmountMinor,
@@ -43,13 +58,16 @@ export async function loadGroupLedger(groupId: string): Promise<GroupLedger> {
         userId: split.userId,
         amountMinor: split.groupAmountMinor,
       })),
-    })),
-    settlements: settlements.map((settlement) => ({
+    })
+  }
+  for (const settlement of settlements) {
+    ledgers.get(settlement.groupId)!.settlements.push({
       fromUserId: settlement.fromUserId,
       toUserId: settlement.toUserId,
       amountMinor: settlement.groupAmountMinor,
-    })),
+    })
   }
+  return ledgers
 }
 
 /// The viewer's groups. Membership is resolved first and the groups are then
@@ -85,29 +103,26 @@ export async function listGroupsForUser() {
     .orderBy((group) => group.updatedAt.desc())
     .all()
 
-  // One ledger read per group rather than a single join: the balance maths is
-  // pure and the group counts here are small.
-  return Promise.all(
-    groups.map(async (group) => {
-      const ledger = await loadGroupLedger(group.id)
-      return {
-        id: group.id,
-        name: group.name,
-        emoji: group.emoji,
-        colorKey: group.colorKey,
-        type: group.type,
-        currency: group.currency,
-        archivedAt: toDateOrNull(group.archivedAt),
-        expenseCount: group.expenses,
-        members: group.members.map((member) => ({
-          userId: member.userId,
-          name: member.user.name ?? "Someone",
-          imageUrl: member.user.imageUrl,
-        })),
-        myNetMinor: netFor(netBalances(ledger), user.id),
-      }
-    })
-  )
+  const ledgers = await loadGroupLedgers(groups.map((group) => group.id))
+  return groups.map((group) => {
+    const ledger = ledgers.get(group.id)!
+    return {
+      id: group.id,
+      name: group.name,
+      emoji: group.emoji,
+      colorKey: group.colorKey,
+      type: group.type,
+      currency: group.currency,
+      archivedAt: toDateOrNull(group.archivedAt),
+      expenseCount: group.expenses,
+      members: group.members.map((member) => ({
+        userId: member.userId,
+        name: member.user.name ?? "Someone",
+        imageUrl: member.user.imageUrl,
+      })),
+      myNetMinor: netFor(netBalances(ledger), user.id),
+    }
+  })
 }
 
 export async function getGroupDetail(groupId: string) {

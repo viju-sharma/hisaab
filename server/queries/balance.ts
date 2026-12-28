@@ -6,7 +6,7 @@ import { netBalances, pairwiseBalances, simplifyDebts } from "@/lib/balance"
 import { db } from "@/lib/db"
 import { toDateOrNull } from "@/lib/db-time"
 
-import { loadGroupLedger } from "./group"
+import { loadGroupLedger, loadGroupLedgers } from "./group"
 
 export async function getGroupBalances(groupId: string) {
   const { user } = await requireGroupMember(groupId)
@@ -89,19 +89,18 @@ export async function getDashboard() {
         .all()
     : []
 
-  const groups = await Promise.all(
-    rows.map(async (group) => {
-      const ledger = await loadGroupLedger(group.id)
-      const net =
-        netBalances(ledger).find((entry) => entry.userId === user.id)
-          ?.netMinor ?? 0
-      return {
-        ...group,
-        archivedAt: toDateOrNull(group.archivedAt),
-        netMinor: net,
-      }
-    })
-  )
+  const ledgers = await loadGroupLedgers(rows.map((group) => group.id))
+  const groups = rows.map((group) => {
+    const ledger = ledgers.get(group.id)!
+    const net =
+      netBalances(ledger).find((entry) => entry.userId === user.id)?.netMinor ??
+      0
+    return {
+      ...group,
+      archivedAt: toDateOrNull(group.archivedAt),
+      netMinor: net,
+    }
+  })
 
   const totals = new Map<string, { owedToMe: number; iOwe: number }>()
   for (const group of groups) {
@@ -122,4 +121,90 @@ export async function getDashboard() {
       netMinor: bucket.owedToMe - bucket.iOwe,
     })),
   }
+}
+
+/// Who the viewer is up or down with, across every live group. Each group
+/// contributes the transfers its own setting would show, so the figures here
+/// are the ones on that group's Balances page. Currencies are never mixed.
+export async function listPeople() {
+  const user = await getOrCreateUser()
+
+  const memberships = await db.orm.public.GroupMember.where((member) =>
+    member.userId.eq(user.id)
+  )
+    .where((member) => member.leftAt.isNull())
+    .select("groupId")
+    .all()
+  if (memberships.length === 0) return []
+
+  const groups = await db.orm.public.Group.where((group) =>
+    group.id.in(memberships.map((membership) => membership.groupId))
+  )
+    .where((group) => group.deletedAt.isNull())
+    .where((group) => group.archivedAt.isNull())
+    .select("id", "name", "colorKey", "currency", "simplifyDebts")
+    .include("members", (member) =>
+      member
+        .where((entry) => entry.leftAt.isNull())
+        .select("userId")
+        .include("user", (person) => person.select("name", "email", "imageUrl"))
+    )
+    .all()
+
+  const ledgers = await loadGroupLedgers(groups.map((group) => group.id))
+  type Person = {
+    userId: string
+    name: string
+    imageUrl: string | null
+    groups: {
+      groupId: string
+      name: string
+      colorKey: string
+      currency: string
+      /// Positive: they owe the viewer.
+      netMinor: number
+    }[]
+  }
+  const people = new Map<string, Person>()
+
+  for (const group of groups) {
+    const ledger = ledgers.get(group.id)!
+    const transfers = group.simplifyDebts
+      ? simplifyDebts(netBalances(ledger))
+      : pairwiseBalances(ledger)
+
+    for (const member of group.members) {
+      if (member.userId === user.id) continue
+      const netMinor = transfers.reduce((sum, transfer) => {
+        if (
+          transfer.fromUserId === member.userId &&
+          transfer.toUserId === user.id
+        )
+          return sum + transfer.amountMinor
+        if (
+          transfer.toUserId === member.userId &&
+          transfer.fromUserId === user.id
+        )
+          return sum - transfer.amountMinor
+        return sum
+      }, 0)
+
+      const person = people.get(member.userId) ?? {
+        userId: member.userId,
+        name: member.user.name ?? member.user.email,
+        imageUrl: member.user.imageUrl,
+        groups: [],
+      }
+      person.groups.push({
+        groupId: group.id,
+        name: group.name,
+        colorKey: group.colorKey,
+        currency: group.currency,
+        netMinor,
+      })
+      people.set(member.userId, person)
+    }
+  }
+
+  return [...people.values()].sort((a, b) => a.name.localeCompare(b.name))
 }

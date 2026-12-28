@@ -8,11 +8,29 @@ import { withSpan } from "@/lib/observability/span"
 
 export type ActionResult<T> =
   | { ok: true; data: T }
-  | { ok: false; error: string; fieldErrors?: Record<string, string[]> }
+  | {
+      ok: false
+      error: string
+      /// Lets a client that cannot read prose decide what to do next: fix the
+      /// input, sign in again, reload, or retry later.
+      code: ActionErrorCode
+      fieldErrors?: Record<string, string[]>
+    }
+
+export type ActionErrorCode =
+  | "invalid"
+  | "unauthenticated"
+  | "forbidden"
+  | "rejected"
+  | "conflict"
+  | "internal"
 
 /// Thrown by services for problems the user can act on — shown verbatim.
 export class ActionError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly code: "rejected" | "conflict" = "rejected"
+  ) {
     super(message)
     this.name = "ActionError"
   }
@@ -37,6 +55,7 @@ export function defineAction<Schema extends z.ZodType, Result>(
           return {
             ok: false,
             error: "Please check the highlighted fields.",
+            code: "invalid",
             fieldErrors: fieldErrors as Record<string, string[]>,
           }
         }
@@ -48,22 +67,27 @@ export function defineAction<Schema extends z.ZodType, Result>(
 
         return { ok: true, data }
       } catch (error) {
-        return { ok: false, error: toMessage(error, name) }
+        return { ok: false, ...describeError(error, name) }
       }
     })
   }
 }
 
-function toMessage(error: unknown, action: string) {
-  if (
-    error instanceof ActionError ||
-    error instanceof ForbiddenError ||
-    error instanceof UnauthorizedError
-  ) {
-    return error.message
+export function describeError(
+  error: unknown,
+  action: string
+): { error: string; code: ActionErrorCode } {
+  if (error instanceof ActionError) {
+    return { error: error.message, code: error.code }
+  }
+  if (error instanceof ForbiddenError) {
+    return { error: error.message, code: "forbidden" }
+  }
+  if (error instanceof UnauthorizedError) {
+    return { error: error.message, code: "unauthenticated" }
   }
   // Anything unrecognised is a bug, not a user problem: log it in full and show
   // a message that does not leak internals.
   log.error("action.unhandled", { action, error })
-  return "Something went wrong. Please try again."
+  return { error: "Something went wrong. Please try again.", code: "internal" }
 }

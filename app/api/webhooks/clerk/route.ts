@@ -1,7 +1,8 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks"
 import type { NextRequest } from "next/server"
 
-import { db } from "@/lib/db"
+import { deletedEmail } from "@/lib/auth"
+import { db, uniqueIndex } from "@/lib/db"
 import { now } from "@/lib/db-time"
 import { newId } from "@/lib/id"
 import { log } from "@/lib/observability/logger"
@@ -43,7 +44,8 @@ export async function POST(request: NextRequest) {
           null
 
         const timestamp = now()
-        await db.orm.public.User.where({ clerkId: data.id }).upsert({
+        await db.orm.public.User.upsert({
+          conflictOn: uniqueIndex({ clerkId: data.id }),
           create: {
             id: newId(),
             clerkId: data.id,
@@ -68,9 +70,21 @@ export async function POST(request: NextRequest) {
         // Soft delete only: their name still appears on every expense they were
         // part of, and the ledger has to stay readable.
         const timestamp = now()
-        await db.orm.public.User.where((user) =>
-          user.clerkId.eq(event.data.id!)
-        ).updateAll({ deletedAt: timestamp, updatedAt: timestamp })
+        const user = await db.orm.public.User.where({
+          clerkId: event.data.id,
+        })
+          .select("id")
+          .first()
+        if (!user) break
+        await db.orm.public.PushSubscription.where((subscription) =>
+          subscription.userId.eq(user.id)
+        ).deleteAndCount()
+        await db.orm.public.User.where((entry) => entry.id.eq(user.id)).update({
+          email: deletedEmail(user.id),
+          imageUrl: null,
+          deletedAt: timestamp,
+          updatedAt: timestamp,
+        })
         break
       }
 

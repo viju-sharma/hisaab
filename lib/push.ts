@@ -3,7 +3,9 @@ import "server-only"
 import webpush from "web-push"
 
 import { db } from "@/lib/db"
+import { sendFcm } from "@/lib/fcm"
 import { log } from "@/lib/observability/logger"
+import { fcmToken } from "@/lib/push-endpoint"
 
 export type PushPayload = {
   title: string
@@ -34,13 +36,17 @@ function configure(): boolean {
 /// are deleted rather than retried forever.
 export async function sendPushToUsers(userIds: string[], payload: PushPayload) {
   if (userIds.length === 0) return
-  if (!configure()) {
-    log.debug("push.skipped", { reason: "VAPID keys not configured" })
-    return
-  }
+  const webPushReady = configure()
+
+  const willing = await db.orm.public.User.where((user) => user.id.in(userIds))
+    .where((user) => user.pushEnabled.eq(true))
+    .where((user) => user.deletedAt.isNull())
+    .select("id")
+    .all()
+  if (willing.length === 0) return
 
   const subscriptions = await db.orm.public.PushSubscription.where(
-    (subscription) => subscription.userId.in(userIds)
+    (subscription) => subscription.userId.in(willing.map((user) => user.id))
   )
     .select("id", "endpoint", "p256dh", "auth")
     .all()
@@ -51,6 +57,16 @@ export async function sendPushToUsers(userIds: string[], payload: PushPayload) {
 
   await Promise.all(
     subscriptions.map(async (subscription) => {
+      const token = fcmToken(subscription.endpoint)
+      if (token) {
+        if ((await sendFcm(token, payload)) === "gone")
+          expired.push(subscription.id)
+        return
+      }
+      if (!webPushReady) {
+        log.debug("push.skipped", { reason: "VAPID keys not configured" })
+        return
+      }
       try {
         await webpush.sendNotification(
           {

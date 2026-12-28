@@ -45,6 +45,8 @@ export default async function EditExpensePage({
           categoryId: expense.category?.id ?? null,
           currency: expense.currency,
           amountMinor: expense.amountMinor,
+          exchangeRate: expense.exchangeRate,
+          updatedAt: expense.updatedAt,
           date: expense.date,
           // ITEMISED expenses fall back to exact amounts in the form: the
           // per-item breakdown has no editor yet, and the resolved amounts are
