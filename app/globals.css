@@ -37,6 +37,12 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-viz-0: var(--viz-0);
+  --color-viz-1: var(--viz-1);
+  --color-viz-2: var(--viz-2);
+  --color-viz-3: var(--viz-3);
+  --color-viz-4: var(--viz-4);
+  --color-viz-other: var(--viz-other);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -109,6 +115,15 @@
   --chart-4: oklch(0.485 0.158 33);
   --chart-5: oklch(0.6 0.02 80);
 
+  /* Categories in a chart. The order is what keeps neighbours apart for
+       colour-blind readers, so do not shuffle it. */
+  --viz-0: #257de0;
+  --viz-1: #f47230;
+  --viz-2: #00b894;
+  --viz-3: #f2a600;
+  --viz-4: #ee7fac;
+  --viz-other: #a8a198;
+
   /* Nearly square. Rounded corners at 12px were doing a lot of the
        "generated" work. */
   --radius: 0.25rem;
@@ -125,6 +140,13 @@
 }
 
 .dark {
+  --viz-0: #338ced;
+  --viz-1: #e76624;
+  --viz-2: #00a888;
+  --viz-3: #d28e05;
+  --viz-4: #e24d8b;
+  --viz-other: #6f6a63;
+
   --background: oklch(0.155 0.006 70);
   --foreground: oklch(0.935 0.007 85);
   --card: oklch(0.196 0.007 70);
@@ -239,17 +261,18 @@
   .pt-safe {
     padding-top: max(env(safe-area-inset-top), 0px);
   }
-  /* Rows entering a list. The delay is set per row with --stagger. */
+  /* Rows entering a list. The delay is set per row with --stagger, and stops
+     growing after a few rows: a long history must not wait to be read. */
   .animate-row-in {
-    animation: row-in 320ms var(--ease-spring) both;
-    animation-delay: calc(var(--stagger, 0) * 28ms);
+    animation: row-in 240ms var(--ease-spring) both;
+    animation-delay: calc(min(var(--stagger, 0), 6) * 24ms);
   }
 }
 
 @keyframes row-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -262,6 +285,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

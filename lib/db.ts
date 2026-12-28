@@ -36,3 +36,12 @@ export function isUniqueViolation(error: unknown): boolean {
   }
   return false
 }
+
+/// Names a unique index for `upsert`'s `conflictOn`. The contract was inferred
+/// from a live database, where these are unique indexes rather than declared
+/// constraints; Postgres and the ORM accept both, the generated type only the
+/// latter. Leaving `conflictOn` out is not an option: the ORM then looks for a
+/// clash on the primary key alone and every repeat fails.
+export function uniqueIndex(columns: Record<string, string>): never {
+  return columns as never
+}

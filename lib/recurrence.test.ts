@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { dueOccurrences, nextOccurrence } from "./recurrence"
+import { dueOccurrences, firstOccurrence, nextOccurrence } from "./recurrence"
 
 const at = (iso: string) => new Date(`${iso}T00:00:00.000Z`)
 
@@ -45,7 +45,48 @@ describe("nextOccurrence", () => {
   })
 })
 
+describe("firstOccurrence", () => {
+  const start = at("2026-12-28") // a Monday
+
+  it("begins on the start date when it matches", () => {
+    for (const rule of [
+      { frequency: "DAILY", interval: 1 },
+      { frequency: "WEEKLY", interval: 1, weekday: 1 },
+      { frequency: "FORTNIGHTLY", interval: 1, weekday: 1 },
+      { frequency: "MONTHLY", interval: 1, anchorDay: 28 },
+      { frequency: "YEARLY", interval: 1, anchorDay: 28 },
+    ] as const) {
+      expect(firstOccurrence(rule, start)).toEqual(start)
+    }
+  })
+
+  it("moves to the next matching day when it does not", () => {
+    expect(
+      firstOccurrence({ frequency: "MONTHLY", interval: 1, anchorDay: 5 }, start)
+    ).toEqual(at("2027-01-05"))
+    expect(
+      firstOccurrence({ frequency: "WEEKLY", interval: 1, weekday: 3 }, start)
+    ).toEqual(at("2026-12-30"))
+  })
+
+  it("is nothing once the end date has passed", () => {
+    expect(
+      firstOccurrence(
+        { frequency: "WEEKLY", interval: 1, weekday: 3, endDate: start },
+        start
+      )
+    ).toBeNull()
+  })
+})
+
 describe("dueOccurrences", () => {
+  it("never adds dates before the first run a schedule was saved with", () => {
+    const rule = { frequency: "MONTHLY", interval: 1, anchorDay: 28 } as const
+    expect(
+      dueOccurrences(rule, null, at("2027-01-28"), at("2027-02-01"))
+    ).toEqual([at("2027-01-28")])
+  })
+
   it("catches up on every period a dormant template missed", () => {
     const occurrences = dueOccurrences(
       { frequency: "MONTHLY", interval: 1, anchorDay: 1 },

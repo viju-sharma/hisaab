@@ -4,6 +4,7 @@ import { or } from "@prisma/orm-postgres/orm-client"
 
 import { requireGroupMember } from "@/lib/authz"
 import { db } from "@/lib/db"
+import { fromExchangeRate } from "@/lib/db-decimal"
 import { toDate } from "@/lib/db-time"
 
 export type ExpenseListItem = Awaited<
@@ -104,9 +105,11 @@ export async function getExpenseDetail(expenseId: string) {
       "currency",
       "amountMinor",
       "groupAmountMinor",
+      "exchangeRate",
       "date",
       "splitMethod",
-      "createdAt"
+      "createdAt",
+      "updatedAt"
     )
     .include("category", (category) =>
       category.select("id", "key", "label", "emoji")
@@ -136,8 +139,10 @@ export async function getExpenseDetail(expenseId: string) {
 
   return {
     ...expense,
+    exchangeRate: fromExchangeRate(expense.exchangeRate),
     date: toDate(expense.date),
     createdAt: toDate(expense.createdAt),
+    updatedAt: toDate(expense.updatedAt),
     comments: expense.comments.map((comment) => ({
       ...comment,
       createdAt: toDate(comment.createdAt),

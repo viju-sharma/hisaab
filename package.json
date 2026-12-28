@@ -16,10 +16,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "db:emit": "prisma contract emit",
     "db:plan": "prisma migration plan",
     "db:migrate": "prisma db migrate --advance-ref db",
     "db:verify": "prisma db verify",
+    "fixtures": "tsx scripts/money-fixtures.ts",
     "db:seed": "tsx scripts/seed.ts"
   },
   "dependencies": {

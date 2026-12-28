@@ -74,7 +74,10 @@ export function ExpenseSummary({
             <Money
               minor={stat.minor}
               currency={currency}
-              className={cn("text-lg font-semibold", stat.tone)}
+              className={cn(
+                "text-base font-semibold wrap-anywhere sm:text-lg",
+                stat.tone
+              )}
             />
           </dd>
         </div>

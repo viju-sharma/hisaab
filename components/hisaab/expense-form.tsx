@@ -29,10 +29,18 @@ type Member = { userId: string; name: string; imageUrl: string | null }
 type Category = { id: string; key: string; label: string; emoji: string }
 
 const METHODS = [
-  { value: "EQUAL", label: "Equally", hint: "Split evenly between everyone selected" },
+  {
+    value: "EQUAL",
+    label: "Equally",
+    hint: "Split evenly between everyone selected",
+  },
   { value: "EXACT", label: "Exact", hint: "Type what each person owes" },
   { value: "PERCENT", label: "Percent", hint: "Split by share of the total" },
-  { value: "SHARES", label: "Shares", hint: "Two shares for one person, one for another" },
+  {
+    value: "SHARES",
+    label: "Shares",
+    hint: "Two shares for one person, one for another",
+  },
 ] as const
 
 type Method = (typeof METHODS)[number]["value"]
@@ -44,10 +52,17 @@ export type ExpenseFormValues = {
   categoryId: string | null
   currency: string
   amountMinor: number
+  exchangeRate: number
+  updatedAt: Date
   date: Date
   splitMethod: Method
   payers: { userId: string; amountMinor: number }[]
-  splits: { userId: string; amountMinor: number; weight: number | null; percentBp: number | null }[]
+  splits: {
+    userId: string
+    amountMinor: number
+    weight: number | null
+    percentBp: number | null
+  }[]
 }
 
 export function ExpenseForm({
@@ -72,7 +87,8 @@ export function ExpenseForm({
   const [notes, setNotes] = useState(initial?.notes ?? "")
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "")
   const [currency, setCurrency] = useState(initial?.currency ?? groupCurrency)
-  const [rate, setRate] = useState("1")
+  // Starting an edit from 1 would silently revalue the expense on save.
+  const [rate, setRate] = useState(String(initial?.exchangeRate ?? 1))
   const [date, setDate] = useState(
     format(initial?.date ?? new Date(), "yyyy-MM-dd")
   )
@@ -80,7 +96,9 @@ export function ExpenseForm({
     initial ? String(minorToMajor(initial.amountMinor, initial.currency)) : ""
   )
 
-  const [multiPayer, setMultiPayer] = useState((initial?.payers.length ?? 1) > 1)
+  const [multiPayer, setMultiPayer] = useState(
+    (initial?.payers.length ?? 1) > 1
+  )
   const [singlePayer, setSinglePayer] = useState(
     initial?.payers[0]?.userId ?? viewerId
   )
@@ -153,7 +171,11 @@ export function ExpenseForm({
       switch (method) {
         case "EQUAL":
           return {
-            splits: computeSplits(amountMinor, { method: "EQUAL", participants }, currency),
+            splits: computeSplits(
+              amountMinor,
+              { method: "EQUAL", participants },
+              currency
+            ),
             error: null,
           }
         case "SHARES":
@@ -194,7 +216,8 @@ export function ExpenseForm({
                 method: "EXACT",
                 amounts: participants.map((userId) => ({
                   userId,
-                  amountMinor: parseAmountToMinor(exact[userId] || "0", currency) ?? 0,
+                  amountMinor:
+                    parseAmountToMinor(exact[userId] || "0", currency) ?? 0,
                 })),
               },
               currency
@@ -261,7 +284,8 @@ export function ExpenseForm({
                 method: "EXACT" as const,
                 amounts: participants.map((userId) => ({
                   userId,
-                  amountMinor: parseAmountToMinor(exact[userId] || "0", currency) ?? 0,
+                  amountMinor:
+                    parseAmountToMinor(exact[userId] || "0", currency) ?? 0,
                 })),
               }
 
@@ -280,7 +304,11 @@ export function ExpenseForm({
 
     startTransition(async () => {
       const result = initial?.expenseId
-        ? await updateExpense({ ...payload, expenseId: initial.expenseId })
+        ? await updateExpense({
+            ...payload,
+            expenseId: initial.expenseId,
+            expectedUpdatedAt: initial.updatedAt,
+          })
         : await createExpense(payload)
 
       if (!result.ok) {
@@ -373,20 +401,20 @@ export function ExpenseForm({
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
           {categories.map((category) => (
             <button
-                key={category.id}
-                type="button"
-                onClick={() =>
-                  setCategoryId((current) =>
-                    current === category.id ? "" : category.id
-                  )
-                }
-                className={cn(
-                  "flex shrink-0 items-center gap-1.5 rounded-[0.2rem] border px-2.5 py-1.5 text-sm transition-colors",
-                  categoryId === category.id
-                    ? "border-foreground bg-foreground text-background"
-                    : "text-muted-foreground hover:border-foreground/30 hover:text-foreground"
-                )}
-              >
+              key={category.id}
+              type="button"
+              onClick={() =>
+                setCategoryId((current) =>
+                  current === category.id ? "" : category.id
+                )
+              }
+              className={cn(
+                "flex shrink-0 items-center gap-1.5 rounded-[0.2rem] border px-2.5 py-1.5 text-sm transition-colors",
+                categoryId === category.id
+                  ? "border-foreground bg-foreground text-background"
+                  : "text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+              )}
+            >
               <CategoryIcon categoryKey={category.key} className="size-3.5" />
               {category.label}
             </button>
@@ -411,7 +439,10 @@ export function ExpenseForm({
           <>
             <ul className="divide-y overflow-hidden rounded-xl border">
               {members.map((member) => (
-                <li key={member.userId} className="flex items-center gap-3 px-3 py-2.5">
+                <li
+                  key={member.userId}
+                  className="flex items-center gap-3 px-3 py-2.5"
+                >
                   <MemberAvatar member={member} />
                   <span className="min-w-0 flex-1 truncate text-sm">
                     {member.name}
@@ -443,7 +474,9 @@ export function ExpenseForm({
               {paidTotal === amountMinor
                 ? "Payers add up to the total."
                 : `${formatMoney(Math.abs(amountMinor - paidTotal), currency)} ${
-                    paidTotal < amountMinor ? "still unaccounted for" : "over the total"
+                    paidTotal < amountMinor
+                      ? "still unaccounted for"
+                      : "over the total"
                   }.`}
             </p>
           </>
@@ -589,7 +622,10 @@ export function ExpenseForm({
 
                 {included ? (
                   <span className="tabular w-20 text-right text-sm font-medium">
-                    <Money minor={splitFor(member.userId)} currency={currency} />
+                    <Money
+                      minor={splitFor(member.userId)}
+                      currency={currency}
+                    />
                   </span>
                 ) : (
                   <span className="w-20 text-right text-xs text-muted-foreground">

@@ -4,6 +4,13 @@ import { isSupportedCurrency } from "@/lib/currency"
 
 const id = z.string().min(1)
 
+/// An id minted by the caller, in the same shape as `newId()`. Sending the same
+/// one twice is how a client retries without creating the row twice.
+const clientId = z
+  .string()
+  .regex(/^c[a-z0-9]{24}$/, "That id is not valid.")
+  .optional()
+
 const currency = z
   .string()
   .length(3)
@@ -37,6 +44,7 @@ const groupFieldsSchema = z.object({
 })
 
 export const createGroupSchema = groupFieldsSchema.extend({
+  id: clientId,
   type: groupFieldsSchema.shape.type.default("OTHER"),
   colorKey: groupFieldsSchema.shape.colorKey.default("ink"),
   currency: groupFieldsSchema.shape.currency.default("INR"),
@@ -110,6 +118,7 @@ const splitConfigSchema = z.discriminatedUnion("method", [
 ])
 
 export const createExpenseSchema = z.object({
+  id: clientId,
   groupId: id,
   description: z.string().trim().min(1, "What was it for?").max(120),
   notes: z.string().trim().max(1000).optional().or(z.literal("")),
@@ -124,16 +133,20 @@ export const createExpenseSchema = z.object({
 
 export const updateExpenseSchema = createExpenseSchema.extend({
   expenseId: id,
+  /// The version this edit was based on. Omitted by callers that cannot know.
+  expectedUpdatedAt: z.coerce.date().optional(),
 })
 
 export const expenseIdSchema = z.object({ expenseId: id })
 
 export const commentSchema = z.object({
+  id: clientId,
   expenseId: id,
   body: z.string().trim().min(1).max(1000),
 })
 
 export const settlementSchema = z.object({
+  id: clientId,
   groupId: id,
   fromUserId: id,
   toUserId: id,
@@ -148,6 +161,7 @@ export const settlementSchema = z.object({
 })
 
 export const recurringSchema = z.object({
+  id: clientId,
   groupId: id,
   description: z.string().trim().min(1).max(120),
   notes: z.string().trim().max(1000).optional().or(z.literal("")),
@@ -174,6 +188,22 @@ export const recurringSchema = z.object({
 export const pushSubscriptionSchema = z.object({
   endpoint: z.string().url(),
   keys: z.object({ p256dh: z.string().min(1), auth: z.string().min(1) }),
+})
+
+/// A Firebase installation ID, which replaced FCM registration tokens. Bounded because it is stored and indexed.
+export const deviceSchema = z.object({
+  token: z
+    .string()
+    .min(20)
+    .max(2048)
+    .regex(/^[\w:.-]+$/),
+})
+
+export const preferencesSchema = z.object({
+  name: z.string().trim().min(1, "Enter your name.").max(80).optional(),
+  defaultCurrency: currency.optional(),
+  remindersEnabled: z.boolean().optional(),
+  pushEnabled: z.boolean().optional(),
 })
 
 export type SplitConfig = z.output<typeof splitConfigSchema>

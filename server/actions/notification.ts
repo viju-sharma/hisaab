@@ -4,10 +4,15 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import { defineAction } from "@/lib/action"
-import { db } from "@/lib/db"
+import { db, uniqueIndex } from "@/lib/db"
 import { now } from "@/lib/db-time"
 import { newId } from "@/lib/id"
-import { pushSubscriptionSchema } from "@/lib/validation"
+import { fcmEndpoint } from "@/lib/push-endpoint"
+import {
+  deviceSchema,
+  preferencesSchema,
+  pushSubscriptionSchema,
+} from "@/lib/validation"
 
 export const markNotificationRead = defineAction(
   "notification.read",
@@ -44,9 +49,8 @@ export const savePushSubscription = defineAction(
   pushSubscriptionSchema,
   async (input, user) => {
     const timestamp = now()
-    await db.orm.public.PushSubscription.where({
-      endpoint: input.endpoint,
-    }).upsert({
+    await db.orm.public.PushSubscription.upsert({
+      conflictOn: uniqueIndex({ endpoint: input.endpoint }),
       create: {
         id: newId(),
         userId: user.id,
@@ -80,5 +84,69 @@ export const removePushSubscription = defineAction(
       .where((subscription) => subscription.userId.eq(user.id))
       .deleteAndCount()
     return { subscribed: false }
+  }
+)
+
+/// A phone's registration. It shares the PushSubscription table, told apart by
+/// its endpoint prefix, so delivery and pruning have one home and no migration
+/// is needed. Signing in on a phone someone else used moves the token to the
+/// new person, so the old one stops receiving on it.
+export const registerDevice = defineAction(
+  "device.register",
+  deviceSchema,
+  async ({ token }, user) => {
+    const timestamp = now()
+    await db.orm.public.PushSubscription.upsert({
+      conflictOn: uniqueIndex({ endpoint: fcmEndpoint(token) }),
+      create: {
+        id: newId(),
+        userId: user.id,
+        endpoint: fcmEndpoint(token),
+        p256dh: "",
+        auth: "",
+        userAgent: "android",
+        failureCount: 0,
+        createdAt: timestamp,
+        lastSeenAt: timestamp,
+      },
+      update: { userId: user.id, lastSeenAt: timestamp, failureCount: 0 },
+    })
+    return { registered: true }
+  }
+)
+
+export const removeDevice = defineAction(
+  "device.remove",
+  deviceSchema,
+  async ({ token }, user) => {
+    await db.orm.public.PushSubscription.where((subscription) =>
+      subscription.endpoint.eq(fcmEndpoint(token))
+    )
+      .where((subscription) => subscription.userId.eq(user.id))
+      .deleteAndCount()
+    return { registered: false }
+  }
+)
+
+export const updatePreferences = defineAction(
+  "user.preferences",
+  preferencesSchema,
+  async (input, user) => {
+    // Named one by one so a request can never reach any other column.
+    await db.orm.public.User.where((entry) => entry.id.eq(user.id)).update({
+      ...(input.name !== undefined && { name: input.name }),
+      ...(input.defaultCurrency !== undefined && {
+        defaultCurrency: input.defaultCurrency,
+      }),
+      ...(input.remindersEnabled !== undefined && {
+        remindersEnabled: input.remindersEnabled,
+      }),
+      ...(input.pushEnabled !== undefined && {
+        pushEnabled: input.pushEnabled,
+      }),
+      updatedAt: now(),
+    })
+    revalidatePath("/settings")
+    return { updated: true }
   }
 )

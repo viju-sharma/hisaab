@@ -74,7 +74,9 @@ export async function GET(request: NextRequest) {
       const occurrences = dueOccurrences(
         rule,
         toDateOrNull(template.lastRunAt),
-        toDate(template.startDate),
+        // Not startDate: older schedules were saved with a later first run, and
+        // starting from their start date would add expenses nobody expects.
+        toDate(template.nextRunAt),
         now
       )
 
@@ -207,10 +209,11 @@ async function materialise(template: Template, group: Group, occurrence: Date) {
         groupId: template.groupId,
         actorId: template.createdById,
         type: "RECURRING_GENERATED",
-        summary: `${template.description} recurred for ${formatMoney(
+        // Read after the person's name: "You added Rent for ₹500 automatically".
+        summary: `added ${template.description} for ${formatMoney(
           template.amountMinor,
           template.currency
-        )}`,
+        )} automatically`,
         entityType: "Expense",
         entityId: expenseId,
         notify: {

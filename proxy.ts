@@ -17,6 +17,12 @@ const isPublicRoute = createRouteMatcher([
   "/offline",
   "/api/webhooks(.*)",
   "/api/cron(.*)",
+  // Checks its own session and answers 401 as JSON. `auth.protect()` would
+  // answer an app with a redirect or a 404 page.
+  "/api/v1(.*)",
+  "/.well-known/(.*)",
+  "/privacy",
+  "/delete-account",
   "/manifest.webmanifest",
   // Crawler-facing and requested without a document `Accept`, which makes
   // `auth.protect()` answer 404 rather than redirect. They have to be listed.

@@ -42,6 +42,16 @@ function addUtcMonths(date: Date, months: number): Date {
   return new Date(Date.UTC(year, month, day))
 }
 
+/// The first date a schedule falls on, counting the start date itself. Stepping
+/// from the day before would jump a whole period past it.
+export function firstOccurrence(rule: RecurrenceRule, start: Date): Date | null {
+  const from = startOfUtcDay(start)
+  const candidate = align(from, rule)
+  if (candidate < from) return nextOccurrence(rule, from)
+  if (rule.endDate && candidate > startOfUtcDay(rule.endDate)) return null
+  return candidate
+}
+
 export function nextOccurrence(rule: RecurrenceRule, after: Date): Date | null {
   const interval = Math.max(1, rule.interval)
   let candidate = startOfUtcDay(after)
@@ -103,22 +113,24 @@ function align(date: Date, rule: RecurrenceRule): Date {
 
 /// Every occurrence the cron still owes, oldest first. A template that has been
 /// dormant — a paused group, an outage — catches up rather than losing periods.
+/// `firstRun` matters only until the first run: it is the date the schedule was
+/// promised to begin, so it is never earlier than what people were shown.
 /// `limit` stops a very stale template from generating years of history at once.
 export function dueOccurrences(
   rule: RecurrenceRule,
   lastRunAt: Date | null,
-  startDate: Date,
+  firstRun: Date,
   now: Date,
   limit = 24
 ): Date[] {
   const occurrences: Date[] = []
-  let cursor = lastRunAt ?? addUtcDays(startOfUtcDay(startDate), -1)
+  let next = lastRunAt
+    ? nextOccurrence(rule, lastRunAt)
+    : firstOccurrence(rule, firstRun)
 
-  while (occurrences.length < limit) {
-    const next = nextOccurrence(rule, cursor)
-    if (!next || next > now) break
+  while (next && next <= now && occurrences.length < limit) {
     occurrences.push(next)
-    cursor = next
+    next = nextOccurrence(rule, next)
   }
 
   return occurrences

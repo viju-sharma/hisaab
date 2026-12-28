@@ -35,7 +35,7 @@ export default async function GroupActivityPage({
             }}
           />
           <div className="min-w-0 flex-1 border-b pb-3">
-            <p className="text-sm">
+            <p className="text-sm wrap-break-word">
               <span className="font-medium">{entry.actor.name ?? "Someone"}</span>{" "}
               <span className="text-muted-foreground">{entry.summary}</span>
             </p>

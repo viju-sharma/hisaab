@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Settings } from "lucide-react"
@@ -32,9 +33,19 @@ export function GroupHeader({
   const pathname = usePathname()
   const base = `/groups/${group.id}`
 
+  // On a phone the later tabs start off screen; the open one is brought in.
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const row = nav.current
+    const tab = row?.querySelector<HTMLElement>("[aria-current=page]")
+    if (row && tab)
+      row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2
+  }, [pathname])
+
   const tabs = [
     { href: base, label: "Expenses" },
     { href: `${base}/balances`, label: "Balances" },
+    { href: `${base}/insights`, label: "Insights" },
     { href: `${base}/recurring`, label: "Recurring" },
     { href: `${base}/activity`, label: "Activity" },
   ]
@@ -80,7 +91,10 @@ export function GroupHeader({
         </p>
       ) : null}
 
-      <nav className="-mx-1 mt-3 flex gap-1 overflow-x-auto">
+      <nav
+        ref={nav}
+        className="relative -mx-1 mt-3 flex gap-1 overflow-x-auto"
+      >
         {tabs.map((tab) => {
           const active =
             tab.href === base ? pathname === base : pathname.startsWith(tab.href)

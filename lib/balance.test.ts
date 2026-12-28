@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   type GroupLedger,
+  type Transfer,
   netBalances,
   pairwiseBalances,
   simplifyDebts,
@@ -129,5 +130,124 @@ describe("simplifyDebts", () => {
       { userId: "mia", netMinor: -10_000 },
     ]
     expect(simplifyDebts(balances)).toEqual(simplifyDebts(balances))
+  })
+})
+
+describe("simplifying a real group", () => {
+  const nets = (transfers: Transfer[]) => {
+    const net: Record<string, number> = {}
+    for (const t of transfers) {
+      net[t.toUserId] = (net[t.toUserId] ?? 0) + t.amountMinor
+      net[t.fromUserId] = (net[t.fromUserId] ?? 0) - t.amountMinor
+    }
+    return Object.fromEntries(Object.entries(net).filter(([, v]) => v !== 0))
+  }
+  const owe = (from: string, to: string, amount: number) => ({
+    payers: [{ userId: to, amountMinor: amount }],
+    splits: [{ userId: from, amountMinor: amount }],
+  })
+  const simplify = (ledger: GroupLedger) => {
+    const direct = pairwiseBalances(ledger)
+    return { direct, simple: simplifyDebts(netBalances(ledger), direct) }
+  }
+
+  it("does not turn three debts into four", () => {
+    const { direct, simple } = simplify({
+      expenses: [
+        owe("biju", "asha", 300),
+        owe("chandra", "asha", 200),
+        owe("dev", "esha", 400),
+      ],
+      settlements: [],
+    })
+    expect(simple).toHaveLength(3)
+    expect(new Set(simple)).toEqual(new Set(direct))
+  })
+
+  it("cuts out the middle person", () => {
+    const { simple } = simplify({
+      expenses: [owe("asha", "biju", 500), owe("biju", "chandra", 500)],
+      settlements: [],
+    })
+    expect(simple).toEqual([
+      { fromUserId: "asha", toUserId: "chandra", amountMinor: 500 },
+    ])
+  })
+
+  it("changes nothing when no payment would be saved", () => {
+    const { direct, simple } = simplify({
+      expenses: [owe("asha", "biju", 1000), owe("biju", "chandra", 500)],
+      settlements: [],
+    })
+    expect(simple).toEqual(direct)
+  })
+
+  it("settles everyone exactly, never in more payments, for any group", () => {
+    let seed = 11
+    const random = (n: number) => {
+      seed = (seed * 48271) % 2147483647
+      return seed % n
+    }
+    for (let round = 0; round < 3000; round++) {
+      const people = [..."abcdefgh"].slice(0, 3 + random(6))
+      const pick = () => people[random(people.length)]!
+      const ledger: GroupLedger = {
+        expenses: Array.from({ length: 1 + random(8) }, () => {
+          const total = 3 + random(100_000)
+          const first = 1 + random(total - 1)
+          const [one, two] = [pick(), pick()]
+          const chosen = people.filter(() => random(2))
+          return {
+            payers:
+              one === two
+                ? [{ userId: one, amountMinor: total }]
+                : [
+                    { userId: one, amountMinor: first },
+                    { userId: two, amountMinor: total - first },
+                  ],
+            splits: computeSplits(total, {
+              method: "EQUAL",
+              participants: chosen.length > 0 ? chosen : people,
+            }),
+          }
+        }),
+        settlements: [
+          { fromUserId: "a", toUserId: "b", amountMinor: random(5000) },
+        ],
+      }
+      const { direct, simple } = simplify(ledger)
+      const expected = Object.fromEntries(
+        netBalances(ledger)
+          .filter((b) => b.netMinor !== 0)
+          .map((b) => [b.userId, b.netMinor])
+      )
+      expect(nets(direct)).toEqual(expected)
+      expect(nets(simple)).toEqual(expected)
+      expect(simple.length).toBeLessThanOrEqual(direct.length)
+      expect(simple.length).toBeLessThanOrEqual(
+        Math.max(0, Object.keys(expected).length - 1)
+      )
+      expect(simple.every((t) => t.amountMinor > 0)).toBe(true)
+    }
+  })
+
+  it("stays quick and correct for a large group", () => {
+    for (const size of [14, 60]) {
+      const balances = Array.from({ length: size }, (_, i) => ({
+        userId: `u${i}`,
+        netMinor: i < size - 1 ? (i % 2 ? 1 : -1) * (i * 137 + 11) : 0,
+      }))
+      balances[size - 1]!.netMinor = -balances.reduce(
+        (sum, b) => sum + b.netMinor,
+        0
+      )
+      const started = performance.now()
+      const simple = simplifyDebts(balances)
+      expect(performance.now() - started).toBeLessThan(250)
+      expect(nets(simple)).toEqual(
+        Object.fromEntries(balances.map((b) => [b.userId, b.netMinor]))
+      )
+      expect(simple.length).toBeLessThan(size)
+    }
   })
 })

@@ -43,7 +43,7 @@ export default async function NotificationsPage() {
                 <div className="min-w-0 flex-1">
                   <p
                     className={cn(
-                      "text-sm",
+                      "text-sm wrap-break-word",
                       notification.readAt
                         ? "text-muted-foreground"
                         : "font-medium"

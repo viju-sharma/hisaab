@@ -71,14 +71,34 @@ export function pairwiseBalances(ledger: GroupLedger): Transfer[] {
   for (const expense of ledger.expenses) {
     const paidTotal = expense.payers.reduce((s, p) => s + p.amountMinor, 0)
     if (paidTotal === 0) continue
+
+    // Each split is shared across the payers in proportion to what each put in.
+    // Rounding running totals, not each share, makes the shares add back up to
+    // exactly what was split and paid, so no stray paisa is left owing.
+    let owedBefore = 0
     for (const split of expense.splits) {
-      for (const payer of expense.payers) {
-        // Split the debt across payers in proportion to what each put in.
-        const share = Math.round(
-          (split.amountMinor * payer.amountMinor) / paidTotal
+      const owedAfter = owedBefore + split.amountMinor
+      let paid = 0
+      let reachedBefore = 0
+      let reachedAfter = 0
+      expense.payers.forEach((payer, index) => {
+        paid += payer.amountMinor
+        const last = index === expense.payers.length - 1
+        const before = last
+          ? owedBefore
+          : Math.round((owedBefore * paid) / paidTotal)
+        const after = last
+          ? owedAfter
+          : Math.round((owedAfter * paid) / paidTotal)
+        addPair(
+          split.userId,
+          payer.userId,
+          after - reachedAfter - (before - reachedBefore)
         )
-        addPair(split.userId, payer.userId, share)
-      }
+        reachedBefore = before
+        reachedAfter = after
+      })
+      owedBefore = owedAfter
     }
   }
   for (const settlement of ledger.settlements) {
@@ -98,48 +118,131 @@ export function pairwiseBalances(ledger: GroupLedger): Transfer[] {
   return transfers.sort((x, y) => y.amountMinor - x.amountMinor)
 }
 
-/// Greedy min-cash-flow: repeatedly settle the biggest debtor against the
-/// biggest creditor. Preserves every member's net position while producing at
-/// most n−1 transfers instead of one per pair.
-export function simplifyDebts(balances: NetBalance[]): Transfer[] {
-  const creditors = balances
-    .filter((entry) => entry.netMinor > 0)
-    .map((entry) => ({ ...entry }))
-  const debtors = balances
-    .filter((entry) => entry.netMinor < 0)
-    .map((entry) => ({ ...entry, netMinor: -entry.netMinor }))
+/// Above this many people with a balance, finding the true minimum is too slow
+/// and a close answer is used instead. The work doubles with each person.
+const EXACT_LIMIT = 14
 
-  // Deterministic ordering so the settle-up screen does not reshuffle between
-  // renders for two members who owe the same amount.
-  const byAmount = (a: NetBalance, b: NetBalance) =>
-    b.netMinor - a.netMinor || a.userId.localeCompare(b.userId)
-  creditors.sort(byAmount)
-  debtors.sort(byAmount)
+/// The fewest payments that settle everyone. `direct` is who owes whom today:
+/// those pairs are kept where they can be, and if rearranging would not save a
+/// payment the debts are left exactly as they are. Simplifying must never hand
+/// people a longer list, or a debt to someone new for no gain.
+export function simplifyDebts(
+  balances: NetBalance[],
+  direct: Transfer[] = []
+): Transfer[] {
+  const open = balances
+    .filter((entry) => entry.netMinor !== 0)
+    .sort(
+      (a, b) =>
+        Math.abs(b.netMinor) - Math.abs(a.netMinor) ||
+        a.userId.localeCompare(b.userId)
+    )
 
-  const transfers: Transfer[] = []
-  let i = 0
-  let j = 0
+  const groups =
+    open.length <= EXACT_LIMIT ? smallestCircles(open) : matchedPairs(open)
+  const simplified = groups.flatMap((group) => settleCircle(group, direct))
 
-  while (i < debtors.length && j < creditors.length) {
-    const debtor = debtors[i]!
-    const creditor = creditors[j]!
-    const amount = Math.min(debtor.netMinor, creditor.netMinor)
+  const best =
+    direct.length > 0 &&
+    direct.length <= simplified.length &&
+    settles(direct, balances)
+      ? [...direct]
+      : simplified
+  return best.sort(
+    (a, b) =>
+      b.amountMinor - a.amountMinor ||
+      a.fromUserId.localeCompare(b.fromUserId) ||
+      a.toUserId.localeCompare(b.toUserId)
+  )
+}
 
-    if (amount > 0) {
-      transfers.push({
-        fromUserId: debtor.userId,
-        toUserId: creditor.userId,
-        amountMinor: amount,
-      })
+/// Splits people into as many groups as possible that each add up to zero. A
+/// group of k settles in k−1 payments, so every extra group saves one.
+function smallestCircles(open: NetBalance[]): NetBalance[][] {
+  const size = 1 << open.length
+  const sum = new Float64Array(size)
+  const count = new Uint8Array(size)
+  const last = new Uint8Array(size)
+
+  for (let mask = 1; mask < size; mask++) {
+    const low = 31 - Math.clz32(mask & -mask)
+    sum[mask] = sum[mask & (mask - 1)]! + open[low]!.netMinor
+    let best = -1
+    for (let i = 0; i < open.length; i++) {
+      if (!(mask & (1 << i))) continue
+      const without = count[mask ^ (1 << i)]!
+      if (without > best) {
+        best = without
+        last[mask] = i
+      }
     }
-
-    debtor.netMinor -= amount
-    creditor.netMinor -= amount
-    if (debtor.netMinor === 0) i += 1
-    if (creditor.netMinor === 0) j += 1
+    count[mask] = best + (sum[mask] === 0 ? 1 : 0)
   }
 
+  const circles: NetBalance[][] = []
+  let circle: NetBalance[] = []
+  for (let mask = size - 1; mask > 0; mask ^= 1 << last[mask]!) {
+    if (sum[mask] === 0 && circle.length > 0) {
+      circles.push(circle)
+      circle = []
+    }
+    circle.push(open[last[mask]!]!)
+  }
+  if (circle.length > 0) circles.push(circle)
+  return circles
+}
+
+/// For large groups: two people who cancel out exactly settle between
+/// themselves, and everybody else is settled together.
+function matchedPairs(open: NetBalance[]): NetBalance[][] {
+  const pairs: NetBalance[][] = []
+  const rest: NetBalance[] = []
+  for (const entry of open) {
+    const match = rest.findIndex((other) => other.netMinor === -entry.netMinor)
+    if (match < 0) rest.push(entry)
+    else pairs.push([entry, ...rest.splice(match, 1)])
+  }
+  return rest.length > 0 ? [...pairs, rest] : pairs
+}
+
+/// Every payment clears at least one person and the last clears two, so any
+/// order needs at most one fewer payment than there are people. That leaves the
+/// order free to favour debts that already exist, then the largest amounts.
+function settleCircle(circle: NetBalance[], direct: Transfer[]): Transfer[] {
+  const left = new Map(circle.map((entry) => [entry.userId, entry.netMinor]))
+  const transfers: Transfer[] = []
+
+  const pay = (fromUserId: string, toUserId: string) => {
+    const owes = -(left.get(fromUserId) ?? 0)
+    const isOwed = left.get(toUserId) ?? 0
+    const amountMinor = Math.min(owes, isOwed)
+    if (amountMinor <= 0) return
+    left.set(fromUserId, amountMinor - owes)
+    left.set(toUserId, isOwed - amountMinor)
+    transfers.push({ fromUserId, toUserId, amountMinor })
+  }
+
+  for (const debt of direct) pay(debt.fromUserId, debt.toUserId)
+
+  for (;;) {
+    const ranked = [...left].sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+    )
+    const creditor = ranked[0]
+    const debtor = ranked.at(-1)
+    if (!creditor || !debtor || creditor[1] <= 0 || debtor[1] >= 0) break
+    pay(debtor[0], creditor[0])
+  }
   return transfers
+}
+
+function settles(transfers: Transfer[], balances: NetBalance[]): boolean {
+  const left = new Map(balances.map((entry) => [entry.userId, entry.netMinor]))
+  for (const { fromUserId, toUserId, amountMinor } of transfers) {
+    left.set(fromUserId, (left.get(fromUserId) ?? 0) + amountMinor)
+    left.set(toUserId, (left.get(toUserId) ?? 0) - amountMinor)
+  }
+  return [...left.values()].every((amount) => amount === 0)
 }
 
 /// What one member sees on their own row: a single signed number.
