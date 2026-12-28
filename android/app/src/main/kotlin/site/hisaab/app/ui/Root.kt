@@ -163,7 +163,7 @@ private fun SignedIn(container: Container, link: String?, onLinkOpened: () -> Un
     Scaffold(
       containerColor = MaterialTheme.colorScheme.background,
       contentWindowInsets = WindowInsets(0),
-      snackbarHost = { SnackbarHost(snackbar, Modifier.then(if (tab == null) Modifier.navigationBarsPadding() else Modifier).imePadding().padding(bottom = if (stack.lastOrNull() is Route.Group) 72.dp else 0.dp)) },
+      snackbarHost = { SnackbarHost(snackbar, Modifier.then(if (tab == null) Modifier.navigationBarsPadding() else Modifier).imePadding().padding(bottom = if (stack.lastOrNull().let { it is Route.Group || it is Route.Expense }) 72.dp else 0.dp)) },
       bottomBar = {
         AnimatedVisibility(
           tab != null,

@@ -40,6 +40,7 @@ object DeepLink {
     val base = listOf(Route.Home)
     return when (parts.getOrNull(2)) {
       "balances" -> base + Route.Group(id, tab = 1)
+      "insights" -> base + Route.Group(id, tab = 2)
       "settings" -> base + Route.Group(id) + Route.GroupSettings(id)
       "recurring" -> base + Route.Group(id) + Route.Recurring(id)
       "expenses" ->

@@ -209,10 +209,11 @@ async function materialise(template: Template, group: Group, occurrence: Date) {
         groupId: template.groupId,
         actorId: template.createdById,
         type: "RECURRING_GENERATED",
-        summary: `${template.description} recurred for ${formatMoney(
+        // Read after the person's name: "You added Rent for ₹500 automatically".
+        summary: `added ${template.description} for ${formatMoney(
           template.amountMinor,
           template.currency
-        )}`,
+        )} automatically`,
         entityType: "Expense",
         entityId: expenseId,
         notify: {

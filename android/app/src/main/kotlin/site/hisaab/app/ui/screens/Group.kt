@@ -154,7 +154,7 @@ fun GroupScreen(id: String, startTab: Int) {
             when (tab) {
               0 -> expenses(data, ledger, waiting, filter) { filter = it }
               1 -> item(key = "balances") { BalancesTab(data, ledger.value) }
-              else -> item(key = "insights") { 
+              else -> item(key = "insights") {
                 InsightsTab(data, ledger.value) { category, period ->
                   filter = LedgerFilter(categoryKey = category, period = period)
                   ui.tick()
@@ -360,7 +360,7 @@ private fun FilterBar(page: GroupPage, ledger: Ledger, filter: LedgerFilter, onF
   when (picking) {
     "period" -> PickSheet("When", Period.entries, { it == filter.period }, { picking = null }, { onFilter(filter.copy(period = it)) }, { it.label })
     "payer" ->
-      PickSheet("Paid by", page.group.members, { it.userId == filter.payerId }, { picking = null }, { onFilter(filter.copy(payerId = it.userId.takeIf { id -> id != filter.payerId })) }, { nameOf(it.userId, page) }, leading = { Avatar(it.name, it.imageUrl) })
+      PickSheet("Paid by", page.group.members, { it.userId == filter.payerId }, { picking = null }, { onFilter(filter.copy(payerId = it.userId.takeIf { id -> id != filter.payerId })) }, { nameOf(it.userId, page).sentence() }, leading = { Avatar(it.name, it.imageUrl) })
     "category" ->
       PickSheet("Category", categories, { it.key == filter.categoryKey }, { picking = null }, { onFilter(filter.copy(categoryKey = it.key.takeIf { key -> key != filter.categoryKey })) }, { it.label }, leading = { AppIcon(categoryIcon(it.key), null) })
   }
@@ -670,7 +670,7 @@ private fun SliceRow(slice: Slice, currency: String, icon: @Composable () -> Uni
   Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
     Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-      Row {
+      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(slice.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text("${Money.format(slice.amountMinor, currency)}  ${"%.0f".format(slice.fraction * 100)}%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }

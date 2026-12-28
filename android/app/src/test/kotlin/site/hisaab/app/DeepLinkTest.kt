@@ -23,6 +23,7 @@ class DeepLinkTest {
   fun `opens invites, balances and settings`() {
     assertEquals(listOf(Route.Home, Route.Join("AbC123")), DeepLink.parse("https://www.hisaab.site/join/AbC123"))
     assertEquals(listOf(Route.Home, Route.Group("g", 1)), DeepLink.parse("/groups/g/balances"))
+    assertEquals(listOf(Route.Home, Route.Group("g", 2)), DeepLink.parse("https://hisaab.site/groups/g/insights"))
     assertEquals(listOf(Route.Home, Route.Group("g"), Route.GroupSettings("g")), DeepLink.parse("/groups/g/settings"))
     assertEquals(listOf(Route.Home, Route.GroupForm(null)), DeepLink.parse("hisaab://groups/new"))
     assertEquals(listOf(Route.Home), DeepLink.parse("https://hisaab.site/dashboard"))
