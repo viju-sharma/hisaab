@@ -12,14 +12,14 @@ export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center px-6">
       <HisaabLogo />
-      <p className="label-mono mt-10 text-muted-foreground">404</p>
-      <h1 className="mt-3 font-display text-3xl leading-tight text-balance">
+      <p className="eyebrow mt-10 text-muted-foreground">404</p>
+      <h1 className="mt-4 text-xl font-semibold text-balance">
         There is nothing at this address.
       </h1>
-      <p className="mt-3 text-sm text-pretty text-muted-foreground">
+      <p className="mt-4 text-sm text-pretty text-muted-foreground">
         The link may be old, or the group it pointed at may have been deleted.
       </p>
-      <div className="mt-8 flex flex-wrap gap-2.5">
+      <div className="mt-8 flex flex-wrap gap-2">
         <Button asChild>
           <Link href="/dashboard">Go to your groups</Link>
         </Button>

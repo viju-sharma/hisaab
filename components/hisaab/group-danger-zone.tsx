@@ -2,11 +2,9 @@
 
 import { useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { toast } from "sonner"
 
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -15,8 +13,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { HoldButton } from "@/components/motion/hold-button"
 import { Button } from "@/components/ui/button"
 import { archiveGroup, leaveGroup } from "@/server/actions/group"
+import { notify } from "@/lib/notify"
 
 /// Leaving and archiving both refuse while money is outstanding — the server
 /// enforces that, and the copy here says so up front rather than letting
@@ -40,17 +40,17 @@ export function GroupDangerZone({
     startTransition(async () => {
       const result = await action()
       if (!result.ok) {
-        toast.error(result.error ?? "That did not work.")
+        notify.error(result.error ?? "That did not work.")
         return
       }
-      toast.success(success)
+      notify.success(success)
       router.push("/groups")
       router.refresh()
     })
 
   return (
-    <section className="rounded-2xl border border-destructive/25 p-5">
-      <h2 className="font-sans text-sm font-medium">Careful</h2>
+    <section className="rounded-2xl border border-destructive/25 p-6">
+      <h2 className="text-sm font-semibold">Careful</h2>
 
       {role === "OWNER" ? (
         <>
@@ -63,7 +63,7 @@ export function GroupDangerZone({
               <Button
                 variant="destructive"
                 size="sm"
-                className="mt-3"
+                className="mt-4"
                 disabled={pending || archived}
               >
                 {archived ? "Already archived" : "Archive group"}
@@ -79,13 +79,16 @@ export function GroupDangerZone({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() =>
+                <HoldButton
+                  variant="destructive"
+                  className="h-10 sm:w-auto"
+                  disabled={pending}
+                  onConfirm={() =>
                     run(() => archiveGroup({ groupId }), "Group archived.")
                   }
                 >
-                  Archive
-                </AlertDialogAction>
+                  {pending ? "Archiving…" : "Hold to archive"}
+                </HoldButton>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -100,7 +103,7 @@ export function GroupDangerZone({
               <Button
                 variant="destructive"
                 size="sm"
-                className="mt-3"
+                className="mt-4"
                 disabled={pending}
               >
                 Leave group
@@ -116,11 +119,16 @@ export function GroupDangerZone({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Stay</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => run(() => leaveGroup({ groupId }), "You left the group.")}
+                <HoldButton
+                  variant="destructive"
+                  className="h-10 sm:w-auto"
+                  disabled={pending}
+                  onConfirm={() =>
+                    run(() => leaveGroup({ groupId }), "You left the group.")
+                  }
                 >
-                  Leave
-                </AlertDialogAction>
+                  {pending ? "Leaving…" : "Hold to leave"}
+                </HoldButton>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>

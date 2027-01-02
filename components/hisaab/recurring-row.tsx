@@ -3,10 +3,10 @@
 import { useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Pause, Play, Trash2 } from "lucide-react"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { deleteRecurring, toggleRecurring } from "@/server/actions/recurring"
+import { notify } from "@/lib/notify"
 
 export function RecurringRow({
   recurringId,
@@ -29,10 +29,10 @@ export function RecurringRow({
           startTransition(async () => {
             const result = await toggleRecurring({ recurringId })
             if (!result.ok) {
-              toast.error(result.error)
+              notify.error(result.error)
               return
             }
-            toast.success(result.data.paused ? "Paused." : "Resumed.")
+            notify.success(result.data.paused ? "Paused." : "Resumed.")
             router.refresh()
           })
         }
@@ -48,10 +48,10 @@ export function RecurringRow({
           startTransition(async () => {
             const result = await deleteRecurring({ recurringId })
             if (!result.ok) {
-              toast.error(result.error)
+              notify.error(result.error)
               return
             }
-            toast.success("Schedule removed. Past expenses are untouched.")
+            notify.success("Schedule removed. Past expenses are untouched.")
             router.refresh()
           })
         }

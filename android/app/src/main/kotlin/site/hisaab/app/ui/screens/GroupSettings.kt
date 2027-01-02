@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,11 +36,13 @@ import site.hisaab.app.ui.components.AppIcon
 import site.hisaab.app.ui.components.Avatar
 import site.hisaab.app.ui.components.Confirm
 import site.hisaab.app.ui.components.GroupMark
+import site.hisaab.app.ui.components.HoldConfirm
 import site.hisaab.app.ui.components.ListRow
 import site.hisaab.app.ui.components.LoadingRows
 import site.hisaab.app.ui.components.Notice
 import site.hisaab.app.ui.components.Panel
 import site.hisaab.app.ui.components.PanelList
+import site.hisaab.app.ui.components.RowDivider
 import site.hisaab.app.ui.components.ScreenPadding
 import site.hisaab.app.ui.components.SecondaryButton
 import site.hisaab.app.ui.components.SectionTitle
@@ -49,6 +50,7 @@ import site.hisaab.app.ui.components.Sheet
 import site.hisaab.app.ui.components.TopBar
 import site.hisaab.app.ui.load
 import site.hisaab.app.ui.rememberAction
+import site.hisaab.app.ui.theme.Type
 
 @Composable
 fun GroupSettingsScreen(id: String) {
@@ -57,7 +59,7 @@ fun GroupSettingsScreen(id: String) {
   val data = page.value
   Column(Modifier.fillMaxSize()) {
     TopBar("Group settings", onBack = ui::back)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = ScreenPadding).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = ScreenPadding).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
       if (data == null) {
         if (page.error == null) LoadingRows() else GroupProblem(page)
       } else {
@@ -81,22 +83,23 @@ private fun Settings(page: GroupPage) {
   Panel {
     ListRow(
       onClick = if (group.canManage && !archived) ({ ui.open(Route.GroupForm(group.id)) }) else null,
-      leading = { GroupMark(group.name, group.colorKey, size = 44.dp) },
+      leading = { GroupMark(group.name, group.colorKey, size = 48.dp) },
       title = group.name,
       subtitle = group.description?.ifBlank { null } ?: "Amounts in ${group.currency}",
       trailing = { if (group.canManage && !archived) AppIcon(R.drawable.ic_pencil, "Edit group", tint = MaterialTheme.colorScheme.onSurfaceVariant) },
     )
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    RowDivider()
     Toggle(
       "Simplify debts",
       if (group.canManage) "Fewer payments, same totals" else "Only the owner and admins can change this",
       simplify,
       group.canManage && !archived && !changing.busy,
     ) { on ->
+      ui.tick()
       simplify = on
       changing.run(onError = { simplify = !on; false }) { ui.repository.setSimplify(group.id, on) }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    RowDivider()
     ListRow(onClick = { ui.open(Route.Recurring(group.id)) }, title = "Repeating expenses", trailing = { AppIcon(R.drawable.ic_chevron_right, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
   }
 
@@ -120,7 +123,7 @@ private fun Settings(page: GroupPage) {
     )
   }
 
-  Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+  Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     if (group.isOwner) {
       SecondaryButton(if (archived) "Bring group back" else "Archive group", { confirm = if (archived) "unarchive" else "archive" }, Modifier.fillMaxWidth(), enabled = !changing.busy, icon = R.drawable.ic_archive)
     }
@@ -136,7 +139,7 @@ private fun Settings(page: GroupPage) {
       changing.run(onDone = { ui.tab(Route.Home); ui.say("${group.name} archived.") }) { ui.repository.setArchived(group.id, true) }
     }, { confirm = null }, danger = false)
     "unarchive" -> Confirm("Bring ${group.name} back?", "Everyone in it can add expenses again.", "Bring back", { changing.run { ui.repository.setArchived(group.id, false) } }, { confirm = null }, danger = false)
-    "leave" -> Confirm("Leave ${group.name}?", "You will stop seeing it. You can only leave once you're settled up.", "Leave", {
+    "leave" -> HoldConfirm("Leave ${group.name}?", "You will stop seeing it. You can only leave once you're settled up.", "Hold to leave", {
       changing.run(onDone = { ui.tab(Route.Home); ui.say("You left ${group.name}.") }) { ui.repository.leaveGroup(group.id) }
     }, { confirm = null })
   }
@@ -155,16 +158,16 @@ private fun Invite(page: GroupPage) {
   var confirm by remember { mutableStateOf(false) }
   SectionTitle("Invite people")
   Panel {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
       if (invite == null) {
         Text("There's no invite for this group right now.", style = MaterialTheme.typography.bodyMedium)
         if (group.canManage) SecondaryButton("Make an invite", { making.run { ui.repository.rotateInvite(group.id) } }, Modifier.fillMaxWidth(), enabled = !making.busy, icon = R.drawable.ic_link)
       } else {
         Column {
           Text("Code", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-          Text(invite.code, style = MaterialTheme.typography.headlineLarge)
+          Text(invite.code, style = Type.title)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           SecondaryButton("Share", { shareText(context, inviteText(page, invite.code, invite.token)) }, Modifier.weight(1f), icon = R.drawable.ic_share)
           SecondaryButton("Copy link", {
             scope.launch {
@@ -188,7 +191,7 @@ private fun MemberSheet(member: Member, page: GroupPage, onDismiss: () -> Unit) 
   val changing = rememberAction()
   var confirm by remember { mutableStateOf<String?>(null) }
   Sheet(member.name, onDismiss) { close ->
-    Column(Modifier.padding(bottom = 24.dp)) {
+    Column(Modifier.padding(horizontal = 8.dp).padding(bottom = 24.dp)) {
       if (group.isOwner) {
         ListRow(onClick = { changing.run(onDone = close) { ui.repository.setRole(group.id, member.userId, if (member.role == "ADMIN") "MEMBER" else "ADMIN") } }, leading = { AppIcon(R.drawable.ic_shield, null) }, title = if (member.role == "ADMIN") "Remove as admin" else "Make admin", subtitle = "Admins can edit the group and remove people")
         ListRow(onClick = { confirm = "owner" }, leading = { AppIcon(R.drawable.ic_user, null) }, title = "Make owner", subtitle = "You become an admin")

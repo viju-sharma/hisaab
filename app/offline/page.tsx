@@ -15,7 +15,7 @@ export default function OfflinePage() {
   return (
     <main className="mx-auto flex min-h-svh max-w-sm flex-col items-center justify-center gap-4 px-6 text-center">
       <HisaabLogo />
-      <h1 className="font-display text-xl tracking-tight">You are offline</h1>
+      <h1 className="text-xl font-semibold">You are offline</h1>
       <p className="text-sm text-pretty text-muted-foreground">
         Balances change when other people add expenses, so Hisaab waits for a
         connection rather than showing you a figure that might already be wrong.

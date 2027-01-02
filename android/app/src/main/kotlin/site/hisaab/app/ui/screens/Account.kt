@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -47,10 +46,13 @@ import site.hisaab.app.ui.components.Avatar
 import site.hisaab.app.ui.components.Confirm
 import site.hisaab.app.ui.components.CurrencySheet
 import site.hisaab.app.ui.components.Field
+import site.hisaab.app.ui.components.HoldConfirm
+import site.hisaab.app.ui.components.LocalBarInset
 import site.hisaab.app.ui.components.ListRow
 import site.hisaab.app.ui.components.Notice
 import site.hisaab.app.ui.components.Panel
 import site.hisaab.app.ui.components.PrimaryButton
+import site.hisaab.app.ui.components.RowDivider
 import site.hisaab.app.ui.components.ScreenPadding
 import site.hisaab.app.ui.components.SecondaryButton
 import site.hisaab.app.ui.components.SectionTitle
@@ -59,6 +61,7 @@ import site.hisaab.app.ui.components.Sheet
 import site.hisaab.app.ui.components.TopBar
 import site.hisaab.app.ui.load
 import site.hisaab.app.ui.rememberAction
+import site.hisaab.app.ui.theme.Type
 
 @Composable
 fun AccountScreen() {
@@ -88,8 +91,8 @@ fun AccountScreen() {
   Column(Modifier.fillMaxSize()) {
     TopBar("Account")
     Column(
-      Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 32.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = ScreenPadding + LocalBarInset.current),
+      verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
       Notice(me.staleNotice.takeIf { profile != null } ?: me.error?.message, action = "Retry", onAction = me::retry)
       Panel {
@@ -111,13 +114,15 @@ fun AccountScreen() {
             subtitle = "Turn on to hear about expenses and payments",
             trailing = { AppIcon(R.drawable.ic_chevron_right, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
           )
-          HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+          RowDivider()
         }
         Toggle("New expenses and payments", "Sent to your phones and browsers", profile?.pushEnabled ?: true, profile != null && !saving.busy) { on ->
+          ui.tick()
           saving.run { ui.repository.setPreference("pushEnabled", JsonPrimitive(on)) }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        RowDivider()
         Toggle("Reminders to settle up", "When you have owed someone for a while", profile?.remindersEnabled ?: true, profile != null && !saving.busy) { on ->
+          ui.tick()
           saving.run { ui.repository.setPreference("remindersEnabled", JsonPrimitive(on)) }
         }
       }
@@ -134,16 +139,19 @@ fun AccountScreen() {
       Segments(
         listOf(ThemeChoice.System to "System", ThemeChoice.Light to "Light", ThemeChoice.Dark to "Dark"),
         theme,
-        { choice -> scope.launch { container.prefs.setTheme(choice) } },
+        { choice ->
+          ui.tick()
+          scope.launch { container.prefs.setTheme(choice) }
+        },
       )
 
       SectionTitle("About")
       Panel {
         ListRow(onClick = { open("${BuildConfig.API_URL}/privacy") }, title = "Privacy", trailing = { AppIcon(R.drawable.ic_chevron_right, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        RowDivider()
         ListRow(title = "Version", trailing = { Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) })
       }
-      Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SecondaryButton("Sign out", { confirm = "out" }, Modifier.fillMaxWidth(), enabled = !leaving.busy, icon = R.drawable.ic_log_out)
         SecondaryButton("Delete account", { confirm = "delete" }, Modifier.fillMaxWidth(), enabled = !leaving.busy, danger = true)
       }
@@ -156,7 +164,7 @@ fun AccountScreen() {
       fun save() {
         if (name.isNotBlank()) saving.run(onDone = close) { container.rename(name.trim()) }
       }
-      Column(Modifier.imePadding().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Column(Modifier.imePadding().padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Field(name, { name = it }, "Name", maxLength = 80, capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done, onDone = ::save)
         PrimaryButton("Save", ::save, Modifier.fillMaxWidth(), enabled = name.isNotBlank(), busy = saving.busy)
       }
@@ -178,10 +186,10 @@ fun AccountScreen() {
         danger = waiting.isNotEmpty(),
       )
     "delete" ->
-      Confirm(
+      HoldConfirm(
         "Delete your account?",
         "You will be signed out everywhere and your profile removed. Expenses you shared stay in your groups, so other people's balances don't change. This can't be undone.",
-        "Delete account",
+        "Hold to delete account",
         { leaving.run { container.deleteAccount()?.let { throw ApiException(Problem.Rejected, it) } } },
         { confirm = null },
       )
@@ -191,13 +199,13 @@ fun AccountScreen() {
 @Composable
 fun Toggle(title: String, subtitle: String, on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
   Row(
-    Modifier.fillMaxWidth().toggleable(on, enabled, Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp, vertical = 12.dp),
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Modifier.fillMaxWidth().toggleable(on, enabled, Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp, vertical = 16.dp),
+    horizontalArrangement = Arrangement.spacedBy(16.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Column(Modifier.weight(1f)) {
-      Text(title, style = MaterialTheme.typography.titleMedium)
-      Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text(title, style = Type.bodyStrong)
+      Text(subtitle, style = Type.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Switch(on, null, enabled = enabled)
   }

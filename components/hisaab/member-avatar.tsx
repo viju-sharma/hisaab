@@ -31,7 +31,7 @@ export function MemberAvatar({
       {member.imageUrl ? (
         <AvatarImage src={member.imageUrl} alt={member.name} />
       ) : null}
-      <AvatarFallback className="text-[0.7rem] font-medium">
+      <AvatarFallback className="text-xs font-medium">
         {initials(member.name, letters) || "?"}
       </AvatarFallback>
     </Avatar>
@@ -63,7 +63,7 @@ export function MemberStack({
         />
       ))}
       {overflow > 0 ? (
-        <span className="flex size-7 items-center justify-center rounded-full bg-muted text-[0.65rem] font-medium text-muted-foreground ring-2 ring-background">
+        <span className="flex size-7 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground ring-2 ring-background">
           +{overflow}
         </span>
       ) : null}

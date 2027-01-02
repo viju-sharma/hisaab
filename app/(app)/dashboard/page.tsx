@@ -1,12 +1,15 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowRight, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 
 import { GroupMark } from "@/components/hisaab/group-mark"
 import { BalanceAmount, BalancePill, Money } from "@/components/hisaab/money"
 import { PageHeader } from "@/components/hisaab/page-header"
-import { Button } from "@/components/ui/button"
 import { SectionHeading } from "@/components/hisaab/section-heading"
+import { LitCard, LitState } from "@/components/motion/lit-card"
+import { RollingMoney } from "@/components/motion/rolling-money"
+import { Shared, sharedName } from "@/components/motion/shared"
+import { Button } from "@/components/ui/button"
 import {
   Empty,
   EmptyContent,
@@ -14,6 +17,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { toneOf } from "@/lib/tone"
 import { getDashboard } from "@/server/queries/balance"
 
 export const metadata: Metadata = { title: "Home" }
@@ -38,40 +42,41 @@ export default async function DashboardPage() {
         }
       />
 
-      {/* The headline number first: most visits are to answer "am I up or down?" */}
-      <section className="rounded-2xl border bg-card p-5 md:p-6">
+      {/* The headline number first: most visits are to answer "am I up or
+          down?". It is the one lit card on the page, and the light follows
+          the answer. */}
+      <LitCard tone={toneOf(primary?.netMinor ?? 0)}>
         {primary ? (
           <>
-            <p className="text-sm text-muted-foreground">
+            <LitState>
               {primary.netMinor > 0
-                ? "Overall, you are owed"
+                ? "You are owed"
                 : primary.netMinor < 0
-                  ? "Overall, you owe"
-                  : "You are all settled up"}
-            </p>
-            <BalanceAmount
-              minor={primary.netMinor}
+                  ? "You owe"
+                  : "All settled"}
+            </LitState>
+            <RollingMoney
+              minor={Math.abs(primary.netMinor)}
               currency={primary.currency}
-              size="xl"
-              className="mt-1 block"
+              className="mt-2 block text-4xl font-bold"
             />
             {/* The two halves of the headline figure, given equal weight so
                 the split between them is readable at a glance. */}
-            <div className="mt-5 grid grid-cols-2 divide-x border-t">
-              <div className="pt-4 pr-4">
-                <p className="text-xs text-muted-foreground">You are owed</p>
+            <div className="mt-6 grid grid-cols-2 gap-2">
+              <div className="chip min-w-0 rounded-lg px-4 py-2">
+                <p className="text-xs text-muted-foreground">Owed to you</p>
                 <Money
                   minor={primary.owedToMe}
                   currency={primary.currency}
-                  className="mt-0.5 block text-lg font-semibold text-positive"
+                  className="block truncate text-sm font-semibold text-positive"
                 />
               </div>
-              <div className="pt-4 pl-4">
+              <div className="chip min-w-0 rounded-lg px-4 py-2">
                 <p className="text-xs text-muted-foreground">You owe</p>
                 <Money
                   minor={primary.iOwe}
                   currency={primary.currency}
-                  className="mt-0.5 block text-lg font-semibold text-negative"
+                  className="block truncate text-sm font-semibold text-negative"
                 />
               </div>
             </div>
@@ -83,27 +88,28 @@ export default async function DashboardPage() {
         )}
 
         {totals.length > 1 ? (
-          <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
+          <div className="mt-4 flex flex-wrap gap-2">
             {/* Currencies are never added together — each one keeps its own line. */}
             {totals.slice(1).map((total) => (
               <span
                 key={total.currency}
-                className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground"
+                className="chip rounded-full px-4 py-2 text-xs text-muted-foreground"
               >
                 {total.currency}{" "}
                 <BalanceAmount
                   minor={total.netMinor}
                   currency={total.currency}
                   size="sm"
+                  className="text-xs"
                 />
               </span>
             ))}
           </div>
         ) : null}
-      </section>
+      </LitCard>
 
       <section className="mt-8">
-        <SectionHeading>By group</SectionHeading>
+        <SectionHeading>Groups</SectionHeading>
 
         {active.length === 0 ? (
           <Empty className="rounded-2xl border border-dashed">
@@ -121,32 +127,39 @@ export default async function DashboardPage() {
             </EmptyContent>
           </Empty>
         ) : (
-          <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+          <ul className="layer divide-y overflow-hidden rounded-2xl">
             {active.map((group, index) => (
               <li key={group.id} style={{ "--stagger": index } as React.CSSProperties}>
                 <Link
                   href={`/groups/${group.id}`}
-                  className="animate-row-in group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/60"
+                  className="animate-row-in flex items-center gap-4 p-4 transition-colors hover:bg-accent active:bg-accent"
                 >
-                  <GroupMark
-                    name={group.name}
-                    colorKey={group.colorKey}
-                    id={group.id}
-                  />
+                  <Shared name={sharedName.groupMark(group.id)}>
+                    <GroupMark
+                      name={group.name}
+                      colorKey={group.colorKey}
+                      id={group.id}
+                    />
+                  </Shared>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">
-                      {group.name}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {group.netMinor > 0
-                        ? "you are owed"
-                        : group.netMinor < 0
-                          ? "you owe"
-                          : "settled up"}
-                    </span>
+                    <Shared name={sharedName.groupName(group.id)}>
+                      <span className="block w-fit max-w-full truncate text-sm font-semibold">
+                        {group.name}
+                      </span>
+                    </Shared>
                   </span>
-                  <BalancePill minor={group.netMinor} currency={group.currency} />
-                  <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                  <span className="shrink-0 text-right">
+                    <BalancePill
+                      minor={group.netMinor}
+                      currency={group.currency}
+                      className="block"
+                    />
+                    {group.netMinor !== 0 ? (
+                      <span className="block text-xs text-muted-foreground">
+                        {group.netMinor > 0 ? "owed to you" : "you owe"}
+                      </span>
+                    ) : null}
+                  </span>
                 </Link>
               </li>
             ))}

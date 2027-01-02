@@ -1,9 +1,9 @@
-/// A small, muted set that sits inside the ink-and-bone palette rather than
-/// fighting it. Groups are identified by a monogram in one of these, which is
-/// both more legible at small sizes than an emoji and stops the interface
-/// looking like a sticker sheet.
+/// A small, muted set. Groups are identified by a monogram in one of these,
+/// which is more legible at small sizes than an emoji. The group mark shows
+/// the colour as a soft tint, not a solid tile, so a list of groups stays
+/// quiet.
 export const GROUP_COLORS = {
-  // Ink follows the theme: black on bone in light, bone on ink in dark.
+  // Ink follows the theme: near-black in light, white in dark.
   // A fixed near-black would vanish against a dark card.
   ink: { label: "Ink", bg: "var(--foreground)", fg: "var(--background)" },
   marigold: { label: "Marigold", bg: "oklch(0.775 0.153 70)", fg: "oklch(0.22 0.05 60)" },

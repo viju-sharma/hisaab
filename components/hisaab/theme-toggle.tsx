@@ -19,7 +19,7 @@ export function ThemeToggle() {
   const mounted = useIsHydrated()
 
   return (
-    <div className="flex items-center justify-between gap-4 rounded-xl border p-4">
+    <div className="flex items-center justify-between gap-4 rounded-2xl border p-4">
       <span className="text-sm font-medium">Appearance</span>
       <div className="flex gap-1 rounded-lg bg-muted p-1">
         {OPTIONS.map((option) => (
@@ -29,7 +29,7 @@ export function ThemeToggle() {
             onClick={() => setTheme(option.value)}
             aria-pressed={mounted && theme === option.value}
             className={cn(
-              "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all",
+              "flex items-center gap-2 rounded-md px-2 py-1 text-xs font-medium transition-all",
               mounted && theme === option.value
                 ? "bg-background shadow-sm"
                 : "text-muted-foreground"

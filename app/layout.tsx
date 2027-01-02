@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { ClerkProvider } from "@clerk/nextjs"
 import { shadcn } from "@clerk/ui/themes"
-import { Archivo, Geist_Mono } from "next/font/google"
+import { Archivo } from "next/font/google"
 
 import "./globals.css"
 import { ServiceWorker } from "@/components/pwa/service-worker"
@@ -21,7 +21,6 @@ const fontSans = Archivo({
   axes: ["wdth"],
 })
 
-const fontMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" })
 
 export const metadata: Metadata = {
   // Absolute URLs for canonical links and social cards; without it Next warns
@@ -106,8 +105,8 @@ export const viewport: Viewport = {
   maximumScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fdfcfa" },
-    { media: "(prefers-color-scheme: dark)", color: "#1b1a19" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f4f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#070709" },
   ],
 }
 
@@ -116,11 +115,25 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     // ClerkProvider wraps <html> so Clerk can inject into <head>.
-    <ClerkProvider appearance={{ theme: shadcn }}>
+    <ClerkProvider
+      appearance={{
+        theme: shadcn,
+        variables: { borderRadius: "1rem" },
+        // The sign-in card is the one screen Hisaab does not draw itself, so
+        // it is told to use the same shapes as everything around it.
+        elements: {
+          cardBox: "rounded-3xl shadow-none",
+          card: "rounded-3xl",
+          formButtonPrimary: "h-12 rounded-full",
+          formFieldInput: "h-12 rounded-2xl",
+          socialButtonsBlockButton: "h-12 rounded-full",
+        },
+      }}
+    >
       <html
         lang="en-IN"
         suppressHydrationWarning
-        className={cn("antialiased", fontSans.variable, fontMono.variable)}
+        className={cn("antialiased", fontSans.variable)}
       >
         <head>
           <ThemeScript />

@@ -1,6 +1,11 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Lets a group's mark and name travel from its row into its header
+    // (shared element transition). Browsers without it navigate as before.
+    viewTransition: true,
+  },
   async headers() {
     return [
       {

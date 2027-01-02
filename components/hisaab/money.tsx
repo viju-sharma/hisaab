@@ -43,14 +43,11 @@ export function BalanceAmount({
     <span
       data-slot="money"
       className={cn(
-        // Inter, not the display serif: figures need tabular widths so a
-        // column of balances lines up.
-        "tabular font-sans font-semibold",
+        "tabular font-semibold",
         tone,
-        size === "sm" && "text-sm",
-        size === "md" && "text-base",
-        size === "lg" && "text-2xl tracking-tight",
-        size === "xl" && "text-4xl tracking-tight",
+        (size === "sm" || size === "md") && "text-sm",
+        size === "lg" && "text-xl",
+        size === "xl" && "text-4xl font-bold",
         className
       )}
     >
@@ -82,12 +79,12 @@ export function BalancePill({
         ? "text-negative"
         : "text-settled"
 
-  // Flat and square rather than a tinted capsule: the pill was the last piece
-  // of soft-UI language left, and the colour alone carries the meaning.
+  // The colour alone carries the meaning; a tinted capsule behind every
+  // figure in a list would be more colour than the page can afford.
   return (
     <span
       data-slot="money"
-      className={cn("tabular text-sm font-medium", tone, className)}
+      className={cn("tabular text-sm font-semibold", tone, className)}
     >
       {minor === 0 ? "Settled" : formatMoney(Math.abs(minor), currency)}
     </span>

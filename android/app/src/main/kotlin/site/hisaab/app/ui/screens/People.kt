@@ -32,6 +32,7 @@ import site.hisaab.app.ui.components.BalanceText
 import site.hisaab.app.ui.components.EmptyState
 import site.hisaab.app.ui.components.GroupMark
 import site.hisaab.app.ui.components.ListRow
+import site.hisaab.app.ui.components.LocalBarInset
 import site.hisaab.app.ui.components.LoadingRows
 import site.hisaab.app.ui.components.Notice
 import site.hisaab.app.ui.components.PanelList
@@ -50,8 +51,8 @@ fun PeopleScreen() {
     Refreshable(people.pulling, people::pull) {
       LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = 8.dp, bottom = ScreenPadding + LocalBarInset.current),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
       ) {
         if (people.value != null && people.staleNotice != null) item(key = "notice") { Notice(people.staleNotice, action = "Retry", onAction = people::retry) }
         val all = people.value
@@ -102,9 +103,9 @@ private fun PersonRow(person: PersonBalance) {
           Row(
             Modifier.fillMaxWidth()
               .clickable { ui.open(Route.Group(group.groupId, 1)) }
-              .heightIn(min = 52.dp)
-              .padding(start = 68.dp, end = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+              .heightIn(min = 56.dp)
+              .padding(start = 72.dp, end = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             GroupMark(group.name, group.colorKey, size = 24.dp)

@@ -59,11 +59,13 @@ import site.hisaab.app.ui.components.ListRow
 import site.hisaab.app.ui.components.LoadingRows
 import site.hisaab.app.ui.components.Panel
 import site.hisaab.app.ui.components.PrimaryButton
+import site.hisaab.app.ui.components.RowDivider
 import site.hisaab.app.ui.components.ScreenPadding
 import site.hisaab.app.ui.components.SectionTitle
 import site.hisaab.app.ui.components.TopBar
 import site.hisaab.app.ui.components.groupColors
 import site.hisaab.app.ui.load
+import site.hisaab.app.ui.theme.hisaab
 import site.hisaab.app.ui.rememberAction
 
 private val TYPES = listOf("HOME" to "Home", "TRIP" to "Trip", "COUPLE" to "Couple", "EVENT" to "Event", "PROJECT" to "Project", "OTHER" to "Other")
@@ -119,8 +121,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(group: GroupDeta
     }
   }
 
-  Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+  Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
       GroupMark(name.ifBlank { "?" }, color, size = 56.dp)
       Field(name, { name = it; refusal = null }, "Group name", Modifier.weight(1f), error = "Give the group a name".takeIf { tried && name.isBlank() }, maxLength = 60, capitalization = KeyboardCapitalization.Words)
     }
@@ -132,8 +134,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(group: GroupDeta
           Modifier.size(48.dp).selectable(key == color, role = Role.RadioButton) { ui.tick(); color = key }.semantics { contentDescription = key },
           contentAlignment = Alignment.Center,
         ) {
-          Box(Modifier.size(36.dp).clip(MaterialTheme.shapes.small).background(fill).then(if (key == color) Modifier.border(2.dp, MaterialTheme.colorScheme.onBackground, MaterialTheme.shapes.small) else Modifier), contentAlignment = Alignment.Center) {
-            if (key == color) AppIcon(R.drawable.ic_check, null, size = 18.dp, tint = on)
+          Box(Modifier.size(32.dp).clip(MaterialTheme.shapes.small).background(fill).then(if (key == color) Modifier.border(2.dp, MaterialTheme.colorScheme.onBackground, MaterialTheme.shapes.small) else Modifier), contentAlignment = Alignment.Center) {
+            if (key == color) AppIcon(R.drawable.ic_check, null, size = 16.dp, tint = on)
           }
         }
       }
@@ -149,13 +151,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(group: GroupDeta
         trailing = { Text(currency, style = MaterialTheme.typography.labelLarge) },
       )
       if (group == null) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        RowDivider()
         Toggle("Simplify debts", "Fewer payments, same totals", simplify, true) { simplify = it }
       }
     }
   }
-  HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-  Column(Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  HorizontalDivider(color = MaterialTheme.hisaab.hairline)
+  Column(Modifier.padding(horizontal = ScreenPadding, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     refusal?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
     PrimaryButton(if (group == null) "Create group" else "Save changes", ::save, Modifier.fillMaxWidth(), busy = saving.busy)
   }
@@ -194,12 +196,12 @@ fun JoinScreen(code: String?) {
 
   Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
     TopBar("Join a group", onBack = ui::back)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding), verticalArrangement = Arrangement.spacedBy(16.dp)) {
       val found = preview
       val failure = error
       when {
         found != null -> {
-          Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+          Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             GroupMark(found.groupName, found.colorKey, size = 72.dp)
             Text(found.groupName, style = MaterialTheme.typography.headlineMedium)
             Text("${found.memberCount} ${if (found.memberCount == 1) "person" else "people"} in this group", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

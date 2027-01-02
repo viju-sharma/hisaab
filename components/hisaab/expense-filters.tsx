@@ -59,7 +59,7 @@ export function ExpenseFilters({
 
   const chip = (active: boolean) =>
     cn(
-      "flex shrink-0 items-center gap-2 rounded-full border py-1.5 text-sm transition-colors",
+      "flex shrink-0 items-center gap-2 rounded-full border py-2 text-sm transition-colors",
       active
         ? "border-foreground bg-foreground text-background"
         : "text-muted-foreground hover:border-foreground/30 hover:text-foreground"
@@ -67,7 +67,7 @@ export function ExpenseFilters({
 
   return (
     <section aria-label="Filter expenses">
-      <div className="flex items-center justify-between gap-3 pb-2">
+      <div className="flex items-center justify-between gap-4 pb-2">
         <div className="relative min-w-0 flex-1">
           <Search
             aria-hidden
@@ -80,7 +80,7 @@ export function ExpenseFilters({
             maxLength={60}
             value={text}
             onChange={(event) => search(event.target.value)}
-            className="pl-9"
+            className="pl-10"
           />
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -121,7 +121,7 @@ export function ExpenseFilters({
       <div
         role="group"
         aria-label="Paid by"
-        className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
       >
         <span className="shrink-0 self-center pr-1 text-xs text-muted-foreground">
           Paid by
@@ -130,7 +130,7 @@ export function ExpenseFilters({
           type="button"
           aria-pressed={filter.paidBy.length === 0}
           onClick={() => apply({ paidBy: [] })}
-          className={cn(chip(filter.paidBy.length === 0), "px-3")}
+          className={cn(chip(filter.paidBy.length === 0), "px-4")}
         >
           Anyone
         </button>
@@ -148,7 +148,7 @@ export function ExpenseFilters({
                     : [...filter.paidBy, person.userId],
                 })
               }
-              className={cn(chip(active), "pr-3 pl-1.5")}
+              className={cn(chip(active), "pr-4 pl-2")}
             >
               <MemberAvatar
                 member={person}
@@ -165,18 +165,18 @@ export function ExpenseFilters({
       {open ? (
         <div
           id="more-expense-filters"
-          className="mt-3 grid animate-in grid-cols-2 gap-3 rounded-2xl border bg-card p-4 duration-200 fade-in slide-in-from-top-1 sm:grid-cols-4"
+          className="mt-4 grid animate-in grid-cols-2 gap-4 layer rounded-2xl p-4 duration-200 fade-in slide-in-from-top-1 sm:grid-cols-4"
         >
           <div
             role="group"
             aria-label="Quick choices"
-            className="col-span-full flex flex-wrap gap-1.5"
+            className="col-span-full flex flex-wrap gap-2"
           >
             <button
               type="button"
               aria-pressed={filter.mine}
               onClick={() => apply({ mine: !filter.mine })}
-              className={cn(chip(filter.mine), "px-3")}
+              className={cn(chip(filter.mine), "px-4")}
             >
               Involving you
             </button>
@@ -192,14 +192,14 @@ export function ExpenseFilters({
                     onClick={() =>
                       apply(active ? { from: null, to: null } : { from, to })
                     }
-                    className={cn(chip(active), "px-3")}
+                    className={cn(chip(active), "px-4")}
                   >
                     {label}
                   </button>
                 )
               })}
           </div>
-          <div className="min-w-0 space-y-1.5">
+          <div className="min-w-0 space-y-2">
             <Label htmlFor="filter-added-by">Added by</Label>
             <NativeSelect
               id="filter-added-by"
@@ -217,7 +217,7 @@ export function ExpenseFilters({
               ))}
             </NativeSelect>
           </div>
-          <div className="min-w-0 space-y-1.5">
+          <div className="min-w-0 space-y-2">
             <Label htmlFor="filter-category">Category</Label>
             <NativeSelect
               id="filter-category"
@@ -235,7 +235,7 @@ export function ExpenseFilters({
               ))}
             </NativeSelect>
           </div>
-          <div className="min-w-0 space-y-1.5">
+          <div className="min-w-0 space-y-2">
             <Label htmlFor="filter-from">From</Label>
             <Input
               id="filter-from"
@@ -245,7 +245,7 @@ export function ExpenseFilters({
               onChange={(event) => apply({ from: event.target.value || null })}
             />
           </div>
-          <div className="min-w-0 space-y-1.5">
+          <div className="min-w-0 space-y-2">
             <Label htmlFor="filter-to">To</Label>
             <Input
               id="filter-to"

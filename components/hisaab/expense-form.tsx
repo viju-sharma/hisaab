@@ -3,10 +3,10 @@
 import { useMemo, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
-import { toast } from "sonner"
 
 import { CategoryIcon } from "@/components/hisaab/category-icon"
 import { MemberAvatar } from "@/components/hisaab/member-avatar"
+import { Glide } from "@/components/motion/glide"
 import { Money } from "@/components/hisaab/money"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,10 +20,12 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { CURRENCIES, currencySymbol } from "@/lib/currency"
+import { haptic } from "@/lib/haptics"
 import { formatMoney, minorToMajor, parseAmountToMinor } from "@/lib/money"
 import { SplitError, computeSplits } from "@/lib/split"
 import { cn } from "@/lib/utils"
 import { createExpense, updateExpense } from "@/server/actions/expense"
+import { notify } from "@/lib/notify"
 
 type Member = { userId: string; name: string; imageUrl: string | null }
 type Category = { id: string; key: string; label: string; emoji: string }
@@ -249,11 +251,11 @@ export function ExpenseForm({
     event.preventDefault()
 
     if (amountMinor <= 0) {
-      toast.error("Enter an amount first.")
+      notify.error("Enter an amount first.")
       return
     }
     if (preview.error) {
-      toast.error(preview.error)
+      notify.error(preview.error)
       return
     }
 
@@ -312,25 +314,25 @@ export function ExpenseForm({
         : await createExpense(payload)
 
       if (!result.ok) {
-        toast.error(result.error)
+        notify.error(result.error)
         return
       }
 
-      toast.success(initial ? "Expense updated." : "Expense added.")
+      notify.success(initial ? "Expense updated." : "Expense added.")
       router.push(`/groups/${groupId}`)
       router.refresh()
     })
   }
 
   return (
-    <form onSubmit={submit} className="space-y-7 pb-8">
+    <form onSubmit={submit} className="space-y-8 pb-8">
       {/* The amount comes first and stays big: it is the one field nobody skips. */}
-      <div className="rounded-2xl border bg-card p-5">
+      <div className="layer rounded-2xl p-6">
         <Label htmlFor="amount" className="text-xs text-muted-foreground">
           Amount
         </Label>
         <div className="mt-1 flex items-baseline gap-2">
-          <span className="font-sans text-3xl font-semibold text-muted-foreground">
+          <span className="font-sans text-xl font-semibold text-muted-foreground">
             {currencySymbol(currency)}
           </span>
           <input
@@ -344,7 +346,7 @@ export function ExpenseForm({
           />
         </div>
 
-        <div className="mt-4 flex items-center gap-2 border-t pt-3">
+        <div className="mt-4 flex items-center gap-2 border-t pt-4">
           <Select value={currency} onValueChange={setCurrency}>
             <SelectTrigger size="sm" className="w-auto">
               <SelectValue />
@@ -367,7 +369,7 @@ export function ExpenseForm({
         </div>
 
         {foreign ? (
-          <div className="mt-3 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs">
+          <div className="mt-4 flex items-center gap-2 rounded-lg bg-muted px-4 py-2 text-xs">
             <span className="text-muted-foreground">
               1 {currency} = {groupCurrency}
             </span>
@@ -398,7 +400,7 @@ export function ExpenseForm({
 
       <div className="space-y-2">
         <Label>Category</Label>
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {categories.map((category) => (
             <button
               key={category.id}
@@ -409,10 +411,10 @@ export function ExpenseForm({
                 )
               }
               className={cn(
-                "flex shrink-0 items-center gap-1.5 rounded-[0.2rem] border px-2.5 py-1.5 text-sm transition-colors",
+                "flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
                 categoryId === category.id
-                  ? "border-foreground bg-foreground text-background"
-                  : "text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+                  ? "border-transparent bg-primary text-primary-foreground"
+                  : "chip text-muted-foreground hover:text-foreground"
               )}
             >
               <CategoryIcon categoryKey={category.key} className="size-3.5" />
@@ -422,7 +424,7 @@ export function ExpenseForm({
         </div>
       </div>
 
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div className="flex items-center justify-between">
           <Label>Paid by</Label>
           <Button
@@ -437,11 +439,11 @@ export function ExpenseForm({
 
         {multiPayer ? (
           <>
-            <ul className="divide-y overflow-hidden rounded-xl border">
+            <ul className="divide-y overflow-hidden rounded-2xl border">
               {members.map((member) => (
                 <li
                   key={member.userId}
-                  className="flex items-center gap-3 px-3 py-2.5"
+                  className="flex items-center gap-4 px-4 py-2"
                 >
                   <MemberAvatar member={member} />
                   <span className="min-w-0 flex-1 truncate text-sm">
@@ -481,14 +483,14 @@ export function ExpenseForm({
             </p>
           </>
         ) : (
-          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             {members.map((member) => (
               <button
                 key={member.userId}
                 type="button"
                 onClick={() => setSinglePayer(member.userId)}
                 className={cn(
-                  "flex shrink-0 items-center gap-2 rounded-full border py-1.5 pr-3 pl-1.5 text-sm transition-all active:translate-y-px",
+                  "flex shrink-0 items-center gap-2 rounded-full border py-2 pr-4 pl-2 text-sm transition-all active:translate-y-px",
                   singlePayer === member.userId
                     ? "border-primary bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-muted"
@@ -502,22 +504,27 @@ export function ExpenseForm({
         )}
       </section>
 
-      <section className="space-y-3">
+      <section className="space-y-4">
         <Label>Split</Label>
 
-        <div className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1">
+        <div className="chip grid grid-cols-4 rounded-full p-1">
           {METHODS.map((option) => (
             <button
               key={option.value}
               type="button"
-              onClick={() => setMethod(option.value)}
+              aria-pressed={method === option.value}
+              onClick={() => {
+                haptic("tick")
+                setMethod(option.value)
+              }}
               className={cn(
-                "rounded-lg px-2 py-1.5 text-xs font-medium transition-all",
+                "relative isolate h-10 rounded-full px-2 text-xs font-medium transition-colors duration-300",
                 method === option.value
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "text-primary-foreground"
                   : "text-muted-foreground"
               )}
             >
+              {method === option.value ? <Glide id="split-method" /> : null}
               {option.label}
             </button>
           ))}
@@ -526,14 +533,14 @@ export function ExpenseForm({
           {METHODS.find((option) => option.value === method)!.hint}
         </p>
 
-        <ul className="divide-y overflow-hidden rounded-xl border">
+        <ul className="divide-y overflow-hidden rounded-2xl border">
           {members.map((member) => {
             const included = selected.has(member.userId)
             return (
               <li
                 key={member.userId}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 transition-opacity",
+                  "flex items-center gap-4 px-4 py-2 transition-opacity",
                   !included && "opacity-45"
                 )}
               >
@@ -541,7 +548,7 @@ export function ExpenseForm({
                   type="button"
                   onClick={() => toggle(member.userId)}
                   aria-pressed={included}
-                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  className="flex min-w-0 flex-1 items-center gap-4 text-left"
                 >
                   <MemberAvatar member={member} />
                   <span className="min-w-0 flex-1 truncate text-sm">
@@ -657,11 +664,11 @@ export function ExpenseForm({
         />
       </div>
 
-      <div className="sticky bottom-20 z-10 md:bottom-4">
+      <div className="sticky bottom-24 z-10 md:bottom-4">
         <Button
           type="submit"
           size="lg"
-          className="w-full shadow-lg"
+          className="w-full shadow-[0_16px_32px_var(--shadow)]"
           disabled={pending || amountMinor <= 0 || Boolean(preview.error)}
         >
           {pending

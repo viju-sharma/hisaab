@@ -13,8 +13,8 @@ export function SectionHeading({
   className?: string
 }) {
   return (
-    <div className={cn("flex items-center justify-between gap-3 pb-2.5", className)}>
-      <h2 className="label-mono text-muted-foreground">
+    <div className={cn("flex items-center justify-between gap-4 px-2 pb-2", className)}>
+      <h2 className="eyebrow text-muted-foreground">
         {children}
       </h2>
       {actions}

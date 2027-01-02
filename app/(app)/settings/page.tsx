@@ -19,7 +19,7 @@ export default async function SettingsPage() {
       <PageHeader title="Settings" />
 
       <div className="space-y-6 pb-8">
-        <section className="flex items-center gap-3 rounded-2xl border bg-card p-4">
+        <section className="flex items-center gap-4 layer rounded-2xl p-4">
           <UserButton />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">
@@ -29,7 +29,7 @@ export default async function SettingsPage() {
           </div>
         </section>
 
-        <section className="space-y-3">
+        <section className="space-y-4">
           <SectionHeading>App</SectionHeading>
           <InstallPrompt />
           <PushToggle
@@ -38,14 +38,14 @@ export default async function SettingsPage() {
           <ThemeToggle />
         </section>
 
-        <section className="space-y-3">
+        <section className="space-y-4">
           <SectionHeading>Preferences</SectionHeading>
-          <dl className="divide-y overflow-hidden rounded-xl border text-sm">
-            <div className="flex justify-between gap-4 px-4 py-3">
+          <dl className="divide-y overflow-hidden rounded-2xl border text-sm">
+            <div className="flex justify-between gap-4 px-4 py-4">
               <dt className="text-muted-foreground">Default currency</dt>
               <dd className="font-medium">{user.defaultCurrency}</dd>
             </div>
-            <div className="flex justify-between gap-4 px-4 py-3">
+            <div className="flex justify-between gap-4 px-4 py-4">
               <dt className="text-muted-foreground">Time zone</dt>
               <dd className="font-medium">{user.timezone}</dd>
             </div>

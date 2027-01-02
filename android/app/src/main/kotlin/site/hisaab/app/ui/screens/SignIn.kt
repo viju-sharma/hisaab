@@ -21,7 +21,10 @@ import com.clerk.api.ui.ClerkTypography
 import com.clerk.ui.auth.AuthView
 import site.hisaab.app.R
 
-/** Clerk's own sign-in, so every method enabled for the web works here, in this app's colours. */
+/**
+ * Clerk's own sign-in, so every method enabled for the web works here, in this app's colours and
+ * its four text sizes.
+ */
 @Composable
 fun SignInScreen() {
   val scheme = MaterialTheme.colorScheme
@@ -42,7 +45,7 @@ fun SignInScreen() {
           border = scheme.outlineVariant,
           muted = scheme.surfaceVariant,
         )
-      ClerkTheme(colors = colors, design = ClerkDesign(borderRadius = 6.dp), typography = clerkType(type))
+      ClerkTheme(colors = colors, design = ClerkDesign(borderRadius = 16.dp), typography = clerkType(type))
     }
   AuthView(clerkTheme = theme, logo = { Wordmark() }, isDismissible = false)
 }

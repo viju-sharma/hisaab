@@ -48,11 +48,11 @@ export default async function GroupRecurringPage({
             Nothing scheduled. Rent, wifi and the maid are the usual suspects.
           </p>
         ) : (
-          <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+          <ul className="layer divide-y overflow-hidden rounded-2xl">
             {templates.map((template) => (
               <li
                 key={template.id}
-                className="flex items-center gap-3 px-4 py-3"
+                className="flex items-center gap-4 px-4 py-4"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">

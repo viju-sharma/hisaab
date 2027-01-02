@@ -89,12 +89,12 @@ export function InsightsView({
 
           <section>
             <SectionHeading>Each person’s share</SectionHeading>
-            <ul className="space-y-4 rounded-2xl border bg-card p-5">
+            <ul className="space-y-4 layer rounded-2xl p-6">
               {people.map((person) => (
-                <li key={person.userId} className="flex items-center gap-3">
+                <li key={person.userId} className="flex items-center gap-4">
                   <MemberAvatar member={person} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-3 text-sm">
+                    <div className="flex items-baseline justify-between gap-4 text-sm">
                       <span className="min-w-0 truncate">
                         {person.userId === viewerId ? "You" : person.name}
                       </span>
@@ -104,9 +104,9 @@ export function InsightsView({
                         className="shrink-0 font-medium"
                       />
                     </div>
-                    <div className="mt-1.5 h-1 rounded-full bg-muted">
+                    <div className="mt-2 h-1 rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-brand transition-[width] duration-500 ease-spring"
+                        className="h-full rounded-full bg-primary transition-[width] duration-500 ease-spring"
                         style={{
                           width: `${(person.shareMinor / largestShare) * 100}%`,
                         }}
@@ -126,14 +126,14 @@ export function InsightsView({
 
       <section>
         <SectionHeading>Last six months</SectionHeading>
-        <ol className="flex h-52 gap-2 rounded-2xl border bg-card p-5 sm:gap-4">
+        <ol className="flex h-52 gap-2 layer rounded-2xl p-6 sm:gap-4">
           {months.map(({ month, amountMinor }, index) => (
             <li
               key={month}
               title={`${format(new Date(`${month}-15`), "MMMM yyyy")}: ${formatMoney(amountMinor, currency)}`}
-              className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
+              className="flex min-w-0 flex-1 flex-col items-center justify-end gap-2"
             >
-              <span className="tabular text-[0.6875rem] whitespace-nowrap text-muted-foreground">
+              <span className="tabular text-xs whitespace-nowrap text-muted-foreground">
                 {amountMinor > 0
                   ? formatMoneyShort(amountMinor, currency)
                   : "–"}
@@ -141,7 +141,7 @@ export function InsightsView({
               <span
                 className={cn(
                   "w-full max-w-10 rounded-t-[4px]",
-                  index === months.length - 1 ? "bg-brand" : "bg-border"
+                  index === months.length - 1 ? "bg-primary" : "bg-border"
                 )}
                 style={{
                   height: `${Math.max(2, (amountMinor / largestMonth) * 112)}px`,

@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
-import { toast } from "sonner"
 
 import { MemberAvatar } from "@/components/hisaab/member-avatar"
 import { Button } from "@/components/ui/button"
@@ -20,6 +19,7 @@ import { currencySymbol } from "@/lib/currency"
 import { parseAmountToMinor } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import { createRecurring } from "@/server/actions/recurring"
+import { notify } from "@/lib/notify"
 
 type Member = { userId: string; name: string; imageUrl: string | null }
 
@@ -65,11 +65,11 @@ export function RecurringForm({
 
     const amountMinor = parseAmountToMinor(amountText, groupCurrency)
     if (!amountMinor || amountMinor <= 0) {
-      toast.error("Enter an amount greater than zero.")
+      notify.error("Enter an amount greater than zero.")
       return
     }
     if (selected.size === 0) {
-      toast.error("Pick at least one person to split with.")
+      notify.error("Pick at least one person to split with.")
       return
     }
 
@@ -104,11 +104,11 @@ export function RecurringForm({
       })
 
       if (!result.ok) {
-        toast.error(result.error)
+        notify.error(result.error)
         return
       }
 
-      toast.success("Scheduled. It will be added automatically from now on.")
+      notify.success("Scheduled. It will be added automatically from now on.")
       setDescription("")
       setAmountText("")
       router.refresh()
@@ -116,7 +116,7 @@ export function RecurringForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-2xl border bg-card p-5">
+    <form onSubmit={submit} className="space-y-4 layer rounded-2xl p-6">
       <div className="space-y-2">
         <Label htmlFor="recurring-description">What recurs?</Label>
         <Input
@@ -127,10 +127,10 @@ export function RecurringForm({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="recurring-amount">Amount</Label>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <span className="text-muted-foreground">
               {currencySymbol(groupCurrency)}
             </span>
@@ -177,14 +177,14 @@ export function RecurringForm({
 
       <div className="space-y-2">
         <Label>Paid by</Label>
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {members.map((member) => (
             <button
               key={member.userId}
               type="button"
               onClick={() => setPayer(member.userId)}
               className={cn(
-                "flex shrink-0 items-center gap-2 rounded-full border py-1.5 pr-3 pl-1.5 text-sm transition-all active:translate-y-px",
+                "flex shrink-0 items-center gap-2 rounded-full border py-2 pr-4 pl-2 text-sm transition-all active:translate-y-px",
                 payer === member.userId
                   ? "border-primary bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-muted"
@@ -199,7 +199,7 @@ export function RecurringForm({
 
       <div className="space-y-2">
         <Label>Split equally between</Label>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {members.map((member) => (
             <button
               key={member.userId}
@@ -214,7 +214,7 @@ export function RecurringForm({
                 })
               }
               className={cn(
-                "max-w-44 truncate rounded-full border px-3 py-1.5 text-sm transition-all active:translate-y-px",
+                "max-w-44 truncate rounded-full border px-4 py-2 text-sm transition-all active:translate-y-px",
                 selected.has(member.userId)
                   ? "border-primary bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-muted"

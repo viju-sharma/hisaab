@@ -29,13 +29,13 @@ export default async function NotificationsPage() {
           Nothing here yet.
         </p>
       ) : (
-        <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+        <ul className="layer divide-y overflow-hidden rounded-2xl">
           {notifications.map((notification, index) => {
             const body = (
-              <div className="flex items-start gap-3 px-4 py-3">
+              <div className="flex items-start gap-4 px-4 py-4">
                 <span
                   className={cn(
-                    "mt-1.5 size-2 shrink-0 rounded-full",
+                    "mt-2 size-2 shrink-0 rounded-full",
                     notification.readAt ? "bg-transparent" : "bg-primary"
                   )}
                   aria-hidden
@@ -74,7 +74,7 @@ export default async function NotificationsPage() {
                 {notification.href ? (
                   <Link
                     href={notification.href}
-                    className="block transition-colors hover:bg-muted/60"
+                    className="block transition-colors hover:bg-accent"
                   >
                     {body}
                   </Link>

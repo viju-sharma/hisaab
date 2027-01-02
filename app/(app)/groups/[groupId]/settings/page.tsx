@@ -39,9 +39,9 @@ export default async function GroupSettingsPage({
 
       <section>
         <SectionHeading>Members</SectionHeading>
-        <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+        <ul className="layer divide-y overflow-hidden rounded-2xl">
           {group.members.map((member) => (
-            <li key={member.userId} className="flex items-center gap-3 px-4 py-3">
+            <li key={member.userId} className="flex items-center gap-4 px-4 py-4">
               <MemberAvatar member={member} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">
@@ -62,9 +62,9 @@ export default async function GroupSettingsPage({
         </ul>
       </section>
 
-      <section className="rounded-2xl border bg-card p-5">
+      <section className="layer rounded-2xl p-6">
         <h2 className="font-sans text-sm font-medium">About this group</h2>
-        <dl className="mt-3 space-y-2 text-sm">
+        <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">Currency</dt>
             <dd className="font-medium">{group.currency}</dd>

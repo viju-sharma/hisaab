@@ -13,7 +13,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -27,118 +26,159 @@ import site.hisaab.app.R
 import site.hisaab.app.data.ThemeChoice
 
 /**
- * Money has its own colours: being owed is not "success" and owing is not an "error". The values are
- * app/globals.css converted to sRGB.
+ * Money has its own colours: being owed is not "success" and owing is not an "error". Outside the
+ * three lit cards and the charts it is the only saturated colour in the app.
  */
 @Immutable
 data class MoneyColors(
   val positive: Color,
-  val positiveSoft: Color,
   val negative: Color,
-  val negativeSoft: Color,
   val settled: Color,
-  val brand: Color,
-  val onBrand: Color,
   /** Categories in a chart. The order keeps neighbours apart for colour-blind readers. */
   val chart: List<Color>,
   val chartOther: Color,
 )
 
+/** The neutral surfaces. Black, white and grey only: colour belongs to money and to [Glow]. */
+@Immutable
+data class HisaabColors(
+  val page: Color,
+  /** Cards and lists run from [layerTop] to [layerBottom]; in light both are white. */
+  val layerTop: Color,
+  val layerBottom: Color,
+  /** One flat colour for a layer that is drawn in pieces, where a gradient would show its seams. */
+  val layerSolid: Color,
+  val text: Color,
+  val textDim: Color,
+  val hairline: Color,
+  /** Fields, and the small panes inside a lit card. */
+  val chip: Color,
+  /** The lit top edge of a layer. */
+  val shine: Color,
+  /** See-through fills, for when what is behind is blurred. */
+  val barGlass: Color,
+  val sheetGlass: Color,
+  /** The same two, for when it is not: nearly solid, so text on them always reads. */
+  val barSolid: Color,
+  val sheetSolid: Color,
+  val skeleton: Color,
+  val shadow: Color,
+)
+
+private val LightColors =
+  HisaabColors(
+    page = Color(0xFFF4F4F2),
+    layerTop = Color(0xFFFFFFFF),
+    layerBottom = Color(0xFFFFFFFF),
+    layerSolid = Color(0xFFFFFFFF),
+    text = Color(0xFF111113),
+    textDim = Color(0xFF6C6C74),
+    hairline = Color(0x17111113),
+    chip = Color(0x99FFFFFF),
+    shine = Color(0xE6FFFFFF),
+    barGlass = Color(0xB8FFFFFF),
+    sheetGlass = Color(0xEBFFFFFF),
+    barSolid = Color(0xF5FFFFFF),
+    sheetSolid = Color(0xFFFFFFFF),
+    skeleton = Color(0x14111113),
+    shadow = Color(0x24111113),
+  )
+private val DarkColors =
+  HisaabColors(
+    page = Color(0xFF070709),
+    layerTop = Color(0xFF1D1D22),
+    layerBottom = Color(0xFF131316),
+    layerSolid = Color(0xFF18181C),
+    text = Color(0xFFFFFFFF),
+    textDim = Color(0xFFA3A3AD),
+    hairline = Color(0x1AFFFFFF),
+    chip = Color(0x14FFFFFF),
+    shine = Color(0x33FFFFFF),
+    barGlass = Color(0x8C26262E),
+    sheetGlass = Color(0xC71E1E24),
+    barSolid = Color(0xF526262E),
+    sheetSolid = Color(0xFF1E1E24),
+    skeleton = Color(0x1AFFFFFF),
+    shadow = Color(0x99000000),
+  )
+
 private val LightMoney =
   MoneyColors(
-    positive = Color(0xFF166040),
-    positiveSoft = Color(0xFFD4E9DD),
-    negative = Color(0xFFA52F18),
-    negativeSoft = Color(0xFFFCDFD8),
-    settled = Color(0xFF67625C),
-    brand = Color(0xFFF3A230),
-    onBrand = Color(0xFF2B1401),
+    positive = Color(0xFF0E7A55),
+    negative = Color(0xFFC23F2A),
+    settled = LightColors.textDim,
     chart = listOf(Color(0xFF257DE0), Color(0xFFF47230), Color(0xFF00B894), Color(0xFFF2A600), Color(0xFFEE7FAC)),
-    chartOther = Color(0xFFA8A198),
+    chartOther = Color(0xFFA8A8B0),
   )
 private val DarkMoney =
   MoneyColors(
-    positive = Color(0xFF5BBB8C),
-    positiveSoft = Color(0xFF132C1F),
-    negative = Color(0xFFEC775F),
-    negativeSoft = Color(0xFF3E1E17),
-    settled = Color(0xFF9E9992),
-    brand = Color(0xFFFFB03B),
-    onBrand = Color(0xFF260F00),
+    positive = Color(0xFF4ADE9F),
+    negative = Color(0xFFFF7A66),
+    settled = DarkColors.textDim,
     chart = listOf(Color(0xFF338CED), Color(0xFFE76624), Color(0xFF00A888), Color(0xFFD28E05), Color(0xFFE24D8B)),
-    chartOther = Color(0xFF6F6A63),
+    chartOther = Color(0xFF6E6E78),
   )
 
-private val Light =
-  lightColorScheme(
-    primary = Color(0xFF171310),
-    onPrimary = Color(0xFFF6F3ED),
-    primaryContainer = Color(0xFFE9E6DE),
-    onPrimaryContainer = Color(0xFF171310),
-    secondary = Color(0xFF5C554F),
-    onSecondary = Color(0xFFF6F3ED),
-    secondaryContainer = Color(0xFFE7E2D9),
-    onSecondaryContainer = Color(0xFF171310),
-    tertiary = Color(0xFFF3A230),
-    onTertiary = Color(0xFF2B1401),
-    background = Color(0xFFF3F0E9),
-    onBackground = Color(0xFF171310),
-    surface = Color(0xFFF3F0E9),
-    onSurface = Color(0xFF171310),
-    surfaceVariant = Color(0xFFEAE7DF),
-    onSurfaceVariant = Color(0xFF5C554F),
+/** Which way a balance leans. It picks the words, the money colour and the light in a lit card. */
+enum class Tone { Owed, Owe, Settled }
+
+fun toneOf(minor: Long): Tone = if (minor > 0) Tone.Owed else if (minor < 0) Tone.Owe else Tone.Settled
+
+/** The light inside a lit card: a main colour, a fainter second one, and how strong both are. */
+@Immutable data class Glow(val a: Color, val b: Color, val strength: Float)
+
+fun glowFor(tone: Tone, dark: Boolean): Glow {
+  val strength = if (dark) 0.62f else 0.30f
+  return when (tone) {
+    Tone.Owed -> if (dark) Glow(Color(40, 214, 150), Color(56, 132, 255), strength) else Glow(Color(95, 215, 164), Color(70, 150, 255), strength)
+    Tone.Owe -> if (dark) Glow(Color(255, 98, 76), Color(255, 168, 40), strength) else Glow(Color(255, 120, 96), Color(255, 176, 46), strength)
+    Tone.Settled -> Glow(Color(150, 150, 160), Color(150, 150, 160), strength)
+  }
+}
+
+/** Material's names, all pointing at the neutral set, so its own components match without help. */
+private fun scheme(c: HisaabColors, dark: Boolean) =
+  (if (dark) darkColorScheme() else lightColorScheme()).copy(
+    primary = c.text,
+    onPrimary = c.page,
+    primaryContainer = if (dark) Color(0xFF26262C) else Color(0xFFE9E9E6),
+    onPrimaryContainer = c.text,
+    secondary = c.textDim,
+    onSecondary = c.page,
+    secondaryContainer = if (dark) Color(0xFF2A2A31) else Color(0xFFE6E6E3),
+    onSecondaryContainer = c.text,
+    tertiary = c.text,
+    onTertiary = c.page,
+    tertiaryContainer = if (dark) Color(0xFF26262C) else Color(0xFFE9E9E6),
+    onTertiaryContainer = c.text,
+    background = c.page,
+    onBackground = c.text,
+    surface = c.page,
+    onSurface = c.text,
+    surfaceVariant = if (dark) Color(0xFF25252B) else Color(0xFFECECE9),
+    onSurfaceVariant = c.textDim,
     surfaceTint = Color.Transparent,
-    surfaceContainerLowest = Color(0xFFFCFAF6),
-    surfaceContainerLow = Color(0xFFFCFAF6),
-    surfaceContainer = Color(0xFFF3F0E9),
-    surfaceContainerHigh = Color(0xFFFCFAF6),
-    surfaceContainerHighest = Color(0xFFEAE7DF),
-    outline = Color(0xFFA8A198),
-    outlineVariant = Color(0xFFD1CBC3),
-    error = Color(0xFFB72315),
-    onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFCDFD8),
-    onErrorContainer = Color(0xFF7A1F10),
-    inverseSurface = Color(0xFF171310),
-    inverseOnSurface = Color(0xFFF6F3ED),
-    inversePrimary = Color(0xFFFFB03B),
+    surfaceBright = c.layerTop,
+    surfaceDim = c.page,
+    surfaceContainerLowest = c.layerSolid,
+    surfaceContainerLow = c.layerSolid,
+    surfaceContainer = if (dark) Color(0xFF1B1B20) else Color(0xFFFFFFFF),
+    surfaceContainerHigh = if (dark) Color(0xFF1E1E24) else Color(0xFFFFFFFF),
+    surfaceContainerHighest = if (dark) Color(0xFF2A2A31) else Color(0xFFE6E6E3),
+    outline = if (dark) Color(0xFF7C7C86) else Color(0xFF8A8A92),
+    outlineVariant = c.hairline,
+    error = if (dark) Color(0xFFE3513F) else Color(0xFFB72315),
+    onError = if (dark) Color(0xFF13100D) else Color(0xFFFFFFFF),
+    errorContainer = if (dark) Color(0xFF3E1E17) else Color(0xFFFCDFD8),
+    onErrorContainer = if (dark) Color(0xFFF7B8AB) else Color(0xFF7A1F10),
+    inverseSurface = c.text,
+    inverseOnSurface = c.page,
+    inversePrimary = c.page,
+    scrim = Color.Black,
   )
 
-private val DarkBackground = Color(0xFF0E0C09)
-private val Dark =
-  darkColorScheme(
-    primary = Color(0xFFECE9E4),
-    onPrimary = Color(0xFF13100D),
-    primaryContainer = Color(0xFF26231F),
-    onPrimaryContainer = Color(0xFFECE9E4),
-    secondary = Color(0xFFA19C95),
-    onSecondary = Color(0xFF13100D),
-    secondaryContainer = Color(0xFF2C2823),
-    onSecondaryContainer = Color(0xFFECE9E4),
-    tertiary = Color(0xFFFFB03B),
-    onTertiary = Color(0xFF260F00),
-    background = DarkBackground,
-    onBackground = Color(0xFFECE9E4),
-    surface = DarkBackground,
-    onSurface = Color(0xFFECE9E4),
-    surfaceVariant = Color(0xFF26231F),
-    onSurfaceVariant = Color(0xFFA19C95),
-    surfaceTint = Color.Transparent,
-    surfaceContainerLowest = Color(0xFF171512),
-    surfaceContainerLow = Color(0xFF171512),
-    surfaceContainer = DarkBackground,
-    surfaceContainerHigh = Color(0xFF1D1A17),
-    surfaceContainerHighest = Color(0xFF26231F),
-    outline = Color(0xFF6B665F),
-    outlineVariant = Color(0x26FFFFFF).compositeOver(DarkBackground),
-    error = Color(0xFFE3513F),
-    onError = Color(0xFF13100D),
-    errorContainer = Color(0xFF3E1E17),
-    onErrorContainer = Color(0xFFF7B8AB),
-    inverseSurface = Color(0xFFECE9E4),
-    inverseOnSurface = Color(0xFF13100D),
-    inversePrimary = Color(0xFF8A5200),
-  )
+private val Light = scheme(LightColors, dark = false)
+private val Dark = scheme(DarkColors, dark = true)
 
 @OptIn(ExperimentalTextApi::class)
 private fun archivo(weight: FontWeight) =
@@ -158,36 +198,62 @@ private fun text(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, t
     fontFeatureSettings = "tnum",
   )
 
-private val Type =
+/**
+ * The whole app is set in four sizes. Hierarchy comes from these, weight and brightness, never from
+ * a fifth size. (Initials inside an avatar or a group mark are sized from the tile, not from here.)
+ */
+object Type {
+  /** The one big number on a screen. */
+  val display = text(40, 48, FontWeight.Bold, -0.035)
+  /** Screen, card and sheet titles. */
+  val title = text(20, 32, FontWeight.SemiBold, -0.01)
+  /** Everything readable. */
+  val body = text(14, 24)
+  /** Row titles and anything that needs to stand out at reading size. */
+  val bodyStrong = text(14, 24, FontWeight.SemiBold)
+  /** Labels and meta. */
+  val caption = text(12, 16)
+  val captionStrong = text(12, 16, FontWeight.Medium)
+  /** A section label: caption, spaced out. The caller writes it in capitals. */
+  val eyebrow = text(12, 16, FontWeight.Medium, 0.08)
+}
+
+/** Every Material slot lands on one of the four, so its components cannot bring in another size. */
+internal val HisaabTypography =
   Typography(
-    displayLarge = text(48, 52, FontWeight.SemiBold, -0.035),
-    displayMedium = text(40, 44, FontWeight.SemiBold, -0.035),
-    displaySmall = text(34, 40, FontWeight.SemiBold, -0.035),
-    headlineLarge = text(30, 36, FontWeight.SemiBold, -0.03),
-    headlineMedium = text(26, 32, FontWeight.SemiBold, -0.03),
-    headlineSmall = text(22, 28, FontWeight.SemiBold, -0.025),
-    titleLarge = text(20, 26, FontWeight.SemiBold, -0.02),
-    titleMedium = text(16, 22, FontWeight.Medium),
-    titleSmall = text(14, 20, FontWeight.Medium),
-    bodyLarge = text(16, 24),
-    bodyMedium = text(14, 20),
-    bodySmall = text(13, 18),
-    labelLarge = text(15, 20, FontWeight.Medium),
-    labelMedium = text(13, 16, FontWeight.Medium),
-    labelSmall = text(12, 16, FontWeight.Medium),
+    displayLarge = Type.display,
+    displayMedium = Type.display,
+    displaySmall = Type.display,
+    headlineLarge = Type.title,
+    headlineMedium = Type.title,
+    headlineSmall = Type.title,
+    titleLarge = Type.title,
+    titleMedium = Type.bodyStrong,
+    titleSmall = Type.bodyStrong,
+    bodyLarge = Type.body,
+    bodyMedium = Type.body,
+    bodySmall = Type.caption,
+    labelLarge = Type.bodyStrong,
+    labelMedium = Type.captionStrong,
+    labelSmall = Type.captionStrong,
   )
 
-private val Corners =
+/** 8 for small controls, 16 for chips, fields and marks, 24 for cards and lists, 32 for lit cards and the bar. */
+internal val Corners =
   Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(4.dp),
-    medium = RoundedCornerShape(6.dp),
-    large = RoundedCornerShape(8.dp),
-    extraLarge = RoundedCornerShape(12.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
   )
 
 private val LocalMoney = staticCompositionLocalOf { LightMoney }
 private val LocalDark = staticCompositionLocalOf { false }
+private val LocalColors = staticCompositionLocalOf { LightColors }
+
+val MaterialTheme.hisaab: HisaabColors
+  @Composable get() = LocalColors.current
 
 val MaterialTheme.money: MoneyColors
   @Composable get() = LocalMoney.current
@@ -196,7 +262,7 @@ val MaterialTheme.isDark: Boolean
   @Composable get() = LocalDark.current
 
 /** Fast away, slow to land. The same curve the web app uses. */
-val Settle = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+val Settle = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
 @Composable
 fun ThemeChoice.isDark(): Boolean =
@@ -208,7 +274,11 @@ fun ThemeChoice.isDark(): Boolean =
 
 @Composable
 fun HisaabTheme(dark: Boolean, content: @Composable () -> Unit) {
-  CompositionLocalProvider(LocalMoney provides if (dark) DarkMoney else LightMoney, LocalDark provides dark) {
-    MaterialTheme(colorScheme = if (dark) Dark else Light, typography = Type, shapes = Corners, content = content)
+  CompositionLocalProvider(
+    LocalMoney provides if (dark) DarkMoney else LightMoney,
+    LocalColors provides if (dark) DarkColors else LightColors,
+    LocalDark provides dark,
+  ) {
+    MaterialTheme(colorScheme = if (dark) Dark else Light, typography = HisaabTypography, shapes = Corners, content = content)
   }
 }

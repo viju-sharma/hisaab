@@ -53,11 +53,17 @@ import site.hisaab.app.ui.components.LoadingRows
 import site.hisaab.app.ui.components.Notice
 import site.hisaab.app.ui.components.PanelList
 import site.hisaab.app.ui.components.PickSheet
-import site.hisaab.app.ui.components.PrimaryButton
+import site.hisaab.app.ui.components.Eyebrow
+import site.hisaab.app.ui.components.HoldButton
+import site.hisaab.app.ui.components.LitCard
 import site.hisaab.app.ui.components.ScreenPadding
 import site.hisaab.app.ui.components.SectionTitle
 import site.hisaab.app.ui.components.TopBar
 import site.hisaab.app.ui.load
+import site.hisaab.app.ui.theme.hisaab
+import site.hisaab.app.ui.theme.Tone
+import site.hisaab.app.ui.theme.Type
+import site.hisaab.app.ui.theme.money
 import site.hisaab.app.ui.pretty
 import site.hisaab.app.ui.rememberAction
 
@@ -129,8 +135,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(page: GroupPage,
   }
 
   Column(
-    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 20.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 24.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
     if (debts.size > 1) {
       SectionTitle("Suggested")
@@ -151,9 +157,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(page: GroupPage,
         trailing = { site.hisaab.app.ui.components.AppIcon(R.drawable.ic_chevron_down, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
       )
     }
-    Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text(currencyOf(group.currency).symbol.trim('\u00A0'), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      AmountField(amount, { amount = it; refusal = null }, "Amount in ${currencyOf(group.currency).name}", Modifier.weight(1f), MaterialTheme.typography.displayMedium, TextAlign.Start)
+    // Lit by which way the money moves for the person holding the phone.
+    val tone = if (to == viewer) Tone.Owed else if (from == viewer) Tone.Owe else Tone.Settled
+    LitCard(tone) {
+      Eyebrow("Amount", tone)
+      Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(currencyOf(group.currency).symbol.trim('\u00A0'), style = Type.display, color = MaterialTheme.hisaab.textDim)
+        AmountField(amount, { amount = it; refusal = null }, "Amount in ${currencyOf(group.currency).name}", Modifier.weight(1f), Type.display, TextAlign.Start)
+      }
     }
     // Not an error: people round up, or pay ahead.
     Notice(if (owed != null && minor > owed) "That's ${Money.format(minor - owed, group.currency)} more than is owed. The rest becomes credit." else null, icon = R.drawable.ic_alert)
@@ -162,13 +173,32 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(page: GroupPage,
     }
     Choice(LocalDate.parse(day).pretty(), false, { picking = "date" }, icon = R.drawable.ic_calendar)
     Field(note, { note = it }, "Note", maxLength = 280)
-    Text("Hisaab only keeps a record. Send the money with your usual app.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text("Hisaab only keeps a record. Send the money with your usual app.", style = Type.caption, color = MaterialTheme.hisaab.textDim)
   }
-  HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-  Column(Modifier.fillMaxWidth().animateContentSize().padding(horizontal = ScreenPadding, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  HorizontalDivider(color = MaterialTheme.hisaab.hairline)
+  Column(Modifier.fillMaxWidth().animateContentSize().padding(horizontal = ScreenPadding, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val message = refusal ?: problem.takeIf { tried }
     if (message != null) Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-    PrimaryButton("Record payment", ::save, Modifier.fillMaxWidth(), busy = saving.busy)
+    // A payment changes two people's balances, so it is held, not tapped.
+    HoldButton(
+      "Hold to record payment",
+      ::save,
+      Modifier.fillMaxWidth(),
+      busy = saving.busy,
+      sweep = MaterialTheme.money.positive,
+      confirmTitle = "Record this payment?",
+      confirmBody = "${Money.format(minor, group.currency)}, ${nameOf(from, page)} to ${to?.let { nameOf(it, page) } ?: "nobody yet"}.",
+      confirmLabel = "Record payment",
+      // Anything missing is said as the finger lands, not after the hold.
+      canStart = {
+        if (problem == null) true
+        else {
+          tried = true
+          ui.rejectFeel()
+          false
+        }
+      },
+    )
   }
 
   when (picking) {

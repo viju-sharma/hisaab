@@ -25,8 +25,8 @@ export default async function ExpenseDetailPage({
 
   return (
     <div className="space-y-6 pb-8">
-      <header className="rounded-2xl border bg-card p-5">
-        <div className="flex items-start justify-between gap-3">
+      <header className="layer rounded-2xl p-6">
+        <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               {expense.category ? (
@@ -38,7 +38,7 @@ export default async function ExpenseDetailPage({
                 "Uncategorised"
               )}
             </p>
-            <h1 className="mt-1 font-display text-xl tracking-tight text-balance wrap-break-word">
+            <h1 className="mt-1 text-xl font-semibold text-balance wrap-break-word">
               {expense.description}
             </h1>
             <p className="mt-1 text-xs wrap-break-word text-muted-foreground">
@@ -62,7 +62,7 @@ export default async function ExpenseDetailPage({
           </div>
         </div>
 
-        <p className="mt-4 font-sans text-3xl font-semibold tracking-tight tabular">
+        <p className="mt-4 font-sans text-xl font-semibold tracking-tight tabular">
           <Money minor={expense.amountMinor} currency={expense.currency} />
         </p>
         {foreign ? (
@@ -76,7 +76,7 @@ export default async function ExpenseDetailPage({
         ) : null}
 
         {expense.notes ? (
-          <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-sm wrap-break-word whitespace-pre-wrap">
+          <p className="mt-4 rounded-lg bg-muted px-4 py-2 text-sm wrap-break-word whitespace-pre-wrap">
             {expense.notes}
           </p>
         ) : null}
@@ -84,9 +84,9 @@ export default async function ExpenseDetailPage({
 
       <section>
         <SectionHeading>Paid by</SectionHeading>
-        <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+        <ul className="layer divide-y overflow-hidden rounded-2xl">
           {expense.payers.map((payer) => (
-            <li key={payer.userId} className="flex items-center gap-3 px-4 py-3">
+            <li key={payer.userId} className="flex items-center gap-4 px-4 py-4">
               <MemberAvatar
                 member={{
                   userId: payer.userId,
@@ -108,9 +108,9 @@ export default async function ExpenseDetailPage({
 
       <section>
         <SectionHeading>Split {expense.splitMethod.toLowerCase()}</SectionHeading>
-        <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+        <ul className="layer divide-y overflow-hidden rounded-2xl">
           {expense.splits.map((split) => (
-            <li key={split.userId} className="flex items-center gap-3 px-4 py-3">
+            <li key={split.userId} className="flex items-center gap-4 px-4 py-4">
               <MemberAvatar
                 member={{
                   userId: split.userId,
@@ -122,12 +122,12 @@ export default async function ExpenseDetailPage({
                 {split.user.name ?? "Someone"}
                 {split.userId === expense.viewerId ? " (you)" : ""}
                 {split.percentBp != null ? (
-                  <span className="ml-1.5 text-xs text-muted-foreground">
+                  <span className="ml-2 text-xs text-muted-foreground">
                     {split.percentBp / 100}%
                   </span>
                 ) : null}
                 {split.weight != null && split.percentBp == null ? (
-                  <span className="ml-1.5 text-xs text-muted-foreground">
+                  <span className="ml-2 text-xs text-muted-foreground">
                     {split.weight} {split.weight === 1 ? "share" : "shares"}
                   </span>
                 ) : null}

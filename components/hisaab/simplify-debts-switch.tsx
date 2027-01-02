@@ -1,10 +1,10 @@
 "use client"
 
 import { useOptimistic, useTransition } from "react"
-import { toast } from "sonner"
 
 import { Switch } from "@/components/ui/switch"
 import { updateGroup } from "@/server/actions/group"
+import { notify } from "@/lib/notify"
 
 /// Only decides which view leads on the balances page, so it is safe to flip at
 /// any time: no balance changes. The server re-checks that the actor is an admin.
@@ -23,7 +23,7 @@ export function SimplifyDebtsSwitch({
     startTransition(async () => {
       setChecked(next)
       const result = await updateGroup({ groupId, simplifyDebts: next })
-      if (!result.ok) toast.error(result.error)
+      if (!result.ok) notify.error(result.error)
     })
 
   return (

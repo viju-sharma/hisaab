@@ -1,7 +1,7 @@
 <resources>
     <color name="ink">#171310</color>
     <color name="marigold">#F3A230</color>
-    <color name="mark">#171310</color>
-    <color name="window">#F3F0E9</color>
-    <color name="shortcut">#F3F0E9</color>
+    <color name="mark">#111113</color>
+    <color name="window">#F4F4F2</color>
+    <color name="shortcut">#F4F4F2</color>
 </resources>

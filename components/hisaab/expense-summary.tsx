@@ -67,15 +67,15 @@ export function ExpenseSummary({
       {stats.map((stat) => (
         <div
           key={stat.label}
-          className="flex min-w-0 flex-col justify-between bg-card px-4 py-3"
+          className="flex min-w-0 flex-col justify-between bg-card px-4 py-4"
         >
           <dt className="text-xs text-muted-foreground">{stat.label}</dt>
-          <dd className="mt-0.5">
+          <dd className="mt-1">
             <Money
               minor={stat.minor}
               currency={currency}
               className={cn(
-                "text-base font-semibold wrap-anywhere sm:text-lg",
+                "text-sm font-semibold wrap-anywhere",
                 stat.tone
               )}
             />

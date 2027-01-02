@@ -9,7 +9,6 @@
   --font-heading: var(--font-sans);
   --font-display: var(--font-sans);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
 
   /* Money semantics. Being owed is not "success" and owing is not "error", so
        they get their own tokens and --destructive stays reserved for danger. */
@@ -61,59 +60,82 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  /* 8 / 16 / 24 / 32 and nothing between: the grid applies to corners too. */
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.5);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 1.5);
+  --radius-3xl: calc(var(--radius) * 2);
+  --radius-4xl: calc(var(--radius) * 2);
+}
+
+/* Four sizes, and only four. Hierarchy comes from these plus weight and
+   brightness; lib/design-rules.test.ts fails the build's tests if a fifth
+   appears. */
+@theme {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 2rem;
+  --text-xl--letter-spacing: -0.01em;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 3rem;
+  --text-4xl--letter-spacing: -0.035em;
 }
 
 :root {
-  /* Ink on bone, with marigold as the only chromatic voice. Deliberately not
-       a violet primary: black type and black buttons on warm paper is a
-       newspaper, and a newspaper is what a ledger should feel like. */
-  --background: oklch(0.955 0.009 85);
-  --foreground: oklch(0.19 0.008 60);
-  --card: oklch(0.985 0.005 85);
-  --card-foreground: oklch(0.19 0.008 60);
-  --popover: oklch(0.985 0.005 85);
-  --popover-foreground: oklch(0.19 0.008 60);
+  /* Neutral on purpose. Black, white and grey do the layout; the only
+     saturated colour is money, and the glow inside a balance card. */
+  --background: #f4f4f2;
+  --foreground: #111113;
+  --card: #ffffff;
+  --card-foreground: #111113;
+  --popover: #ffffff;
+  --popover-foreground: #111113;
 
-  --primary: oklch(0.19 0.008 60);
-  --primary-foreground: oklch(0.965 0.008 85);
-  --secondary: oklch(0.925 0.011 85);
-  --secondary-foreground: oklch(0.24 0.009 60);
-  --muted: oklch(0.928 0.011 85);
-  --muted-foreground: oklch(0.455 0.013 65);
-  --accent: oklch(0.915 0.013 85);
-  --accent-foreground: oklch(0.22 0.009 60);
+  --primary: #111113;
+  --primary-foreground: #f4f4f2;
+  --secondary: rgb(17 17 19 / 0.05);
+  --secondary-foreground: #111113;
+  --muted: rgb(17 17 19 / 0.05);
+  --muted-foreground: #6c6c74;
+  --accent: rgb(17 17 19 / 0.06);
+  --accent-foreground: #111113;
   --destructive: oklch(0.505 0.185 30);
 
-  /* Hairlines you can actually see. The whole layout is drawn with rules
-       rather than shadows, so the rule has to hold its own. */
-  --border: oklch(0.845 0.013 80);
-  --input: oklch(0.845 0.013 80);
-  --ring: oklch(0.19 0.008 60);
+  --border: rgb(17 17 19 / 0.09);
+  --input: rgb(17 17 19 / 0.12);
+  --ring: #111113;
 
-  /* Marigold. Used sparingly and never for money. */
+  /* Marigold survives in the logo and the icon only. */
   --brand: oklch(0.775 0.153 70);
   --brand-foreground: oklch(0.22 0.05 60);
 
-  /* Money reads as pine and vermillion — inks, not traffic lights. */
-  --positive: oklch(0.435 0.088 160);
-  --positive-soft: oklch(0.915 0.028 160);
-  --negative: oklch(0.485 0.158 33);
-  --negative-soft: oklch(0.925 0.034 33);
-  --settled: oklch(0.5 0.011 75);
-  --settled-soft: oklch(0.918 0.008 80);
+  --positive: #0e7a55;
+  --positive-soft: rgb(14 122 85 / 0.1);
+  --negative: #c23f2a;
+  --negative-soft: rgb(194 63 42 / 0.1);
+  --settled: #6c6c74;
+  --settled-soft: rgb(17 17 19 / 0.05);
 
-  --chart-1: oklch(0.19 0.008 60);
+  /* Surfaces. A layer is a flat card; glass is only for things that float. */
+  --layer: #ffffff;
+  --chip: rgb(255 255 255 / 0.6);
+  --shine: rgb(255 255 255 / 0.9);
+  --glass-bar: rgb(255 255 255 / 0.72);
+  --glass-sheet: rgb(255 255 255 / 0.92);
+  --skeleton: rgb(17 17 19 / 0.08);
+  --shadow: rgb(17 17 19 / 0.14);
+  --glow-strength: 0.3;
+
+  --chart-1: #111113;
   --chart-2: oklch(0.775 0.153 70);
-  --chart-3: oklch(0.435 0.088 160);
-  --chart-4: oklch(0.485 0.158 33);
-  --chart-5: oklch(0.6 0.02 80);
+  --chart-3: #0e7a55;
+  --chart-4: #c23f2a;
+  --chart-5: #6c6c74;
 
   /* Categories in a chart. The order is what keeps neighbours apart for
        colour-blind readers, so do not shuffle it. */
@@ -124,19 +146,17 @@
   --viz-4: #ee7fac;
   --viz-other: #a8a198;
 
-  /* Nearly square. Rounded corners at 12px were doing a lot of the
-       "generated" work. */
-  --radius: 0.25rem;
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius: 1rem;
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --sidebar: oklch(0.938 0.011 85);
-  --sidebar-foreground: oklch(0.19 0.008 60);
-  --sidebar-primary: oklch(0.19 0.008 60);
-  --sidebar-primary-foreground: oklch(0.965 0.008 85);
-  --sidebar-accent: oklch(0.9 0.014 85);
-  --sidebar-accent-foreground: oklch(0.19 0.008 60);
-  --sidebar-border: oklch(0.845 0.013 80);
-  --sidebar-ring: oklch(0.19 0.008 60);
+  --sidebar: rgb(255 255 255 / 0.72);
+  --sidebar-foreground: #111113;
+  --sidebar-primary: #111113;
+  --sidebar-primary-foreground: #f4f4f2;
+  --sidebar-accent: rgb(17 17 19 / 0.06);
+  --sidebar-accent-foreground: #111113;
+  --sidebar-border: rgb(17 17 19 / 0.09);
+  --sidebar-ring: #111113;
 }
 
 .dark {
@@ -147,52 +167,62 @@
   --viz-4: #e24d8b;
   --viz-other: #6f6a63;
 
-  --background: oklch(0.155 0.006 70);
-  --foreground: oklch(0.935 0.007 85);
-  --card: oklch(0.196 0.007 70);
-  --card-foreground: oklch(0.935 0.007 85);
-  --popover: oklch(0.196 0.007 70);
-  --popover-foreground: oklch(0.935 0.007 85);
+  --background: #070709;
+  --foreground: #ffffff;
+  --card: #18181c;
+  --card-foreground: #ffffff;
+  --popover: #1e1e24;
+  --popover-foreground: #ffffff;
 
-  /* Inverted: bone buttons on ink. */
-  --primary: oklch(0.935 0.007 85);
-  --primary-foreground: oklch(0.175 0.007 70);
-  --secondary: oklch(0.258 0.009 70);
-  --secondary-foreground: oklch(0.935 0.007 85);
-  --muted: oklch(0.258 0.009 70);
-  --muted-foreground: oklch(0.695 0.012 80);
-  --accent: oklch(0.278 0.011 70);
-  --accent-foreground: oklch(0.935 0.007 85);
+  --primary: #ffffff;
+  --primary-foreground: #070709;
+  --secondary: rgb(255 255 255 / 0.08);
+  --secondary-foreground: #ffffff;
+  --muted: rgb(255 255 255 / 0.08);
+  --muted-foreground: #a3a3ad;
+  --accent: rgb(255 255 255 / 0.1);
+  --accent-foreground: #ffffff;
   --destructive: oklch(0.63 0.185 30);
 
-  --border: oklch(1 0 0 / 15%);
-  --input: oklch(1 0 0 / 19%);
-  --ring: oklch(0.935 0.007 85);
+  --border: rgb(255 255 255 / 0.1);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: #ffffff;
 
   --brand: oklch(0.815 0.155 72);
   --brand-foreground: oklch(0.2 0.05 60);
 
-  --positive: oklch(0.72 0.115 160);
-  --positive-soft: oklch(0.268 0.04 160);
-  --negative: oklch(0.7 0.15 33);
-  --negative-soft: oklch(0.278 0.052 33);
-  --settled: oklch(0.685 0.012 80);
-  --settled-soft: oklch(0.258 0.009 80);
+  --positive: #4ade9f;
+  --positive-soft: rgb(74 222 159 / 0.14);
+  --negative: #ff7a66;
+  --negative-soft: rgb(255 122 102 / 0.14);
+  --settled: #a3a3ad;
+  --settled-soft: rgb(255 255 255 / 0.08);
 
-  --chart-1: oklch(0.935 0.007 85);
+  /* A flat dark card disappears into a near-black page. The gradient and the
+     lit top edge are what lift it. */
+  --layer: linear-gradient(180deg, #1d1d22 0%, #131316 100%);
+  --chip: rgb(255 255 255 / 0.08);
+  --shine: rgb(255 255 255 / 0.2);
+  --glass-bar: rgb(38 38 46 / 0.55);
+  --glass-sheet: rgb(30 30 36 / 0.78);
+  --skeleton: rgb(255 255 255 / 0.1);
+  --shadow: rgb(0 0 0 / 0.6);
+  --glow-strength: 0.62;
+
+  --chart-1: #ffffff;
   --chart-2: oklch(0.815 0.155 72);
-  --chart-3: oklch(0.72 0.115 160);
-  --chart-4: oklch(0.7 0.15 33);
-  --chart-5: oklch(0.6 0.02 80);
+  --chart-3: #4ade9f;
+  --chart-4: #ff7a66;
+  --chart-5: #a3a3ad;
 
-  --sidebar: oklch(0.178 0.007 70);
-  --sidebar-foreground: oklch(0.935 0.007 85);
-  --sidebar-primary: oklch(0.935 0.007 85);
-  --sidebar-primary-foreground: oklch(0.175 0.007 70);
-  --sidebar-accent: oklch(0.268 0.011 70);
-  --sidebar-accent-foreground: oklch(0.935 0.007 85);
-  --sidebar-border: oklch(1 0 0 / 15%);
-  --sidebar-ring: oklch(0.935 0.007 85);
+  --sidebar: rgb(38 38 46 / 0.55);
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #070709;
+  --sidebar-accent: rgb(255 255 255 / 0.1);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.1);
+  --sidebar-ring: #ffffff;
 }
 
 @layer base {
@@ -200,7 +230,17 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-sm text-foreground;
+  }
+  /* The one place the dark page is not flat: a faint lift at the top so cards
+     have something to sit against. It is grey, not a colour. */
+  .dark body {
+    background-image: radial-gradient(
+      120% 60% at 50% 0%,
+      #121216 0%,
+      #070709 70%
+    );
+    background-attachment: fixed;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -211,27 +251,11 @@
     /* The app is a full-height shell with its own scroll containers; letting
        the document bounce would detach the bottom bar on iOS. */
     -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
   }
-  /* One family across the whole app, separated by size and tracking rather
-     than by mixing faces. Display sizes pull tight; small sizes stay open. */
   .font-display {
     letter-spacing: -0.035em;
     font-feature-settings: "ss01";
-  }
-
-  /* Paper grain. Barely there, but it stops large flat fields reading as a
-     screenshot of a design tool. */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    pointer-events: none;
-    opacity: 0.035;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-  .dark body::before {
-    opacity: 0.05;
   }
   /* Every figure in the app is a column of money at some point. */
   [data-slot="money"],
@@ -239,14 +263,145 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+}
 
-  /* Small caps in mono for labels: the one place the interface is allowed to
-     look like a document rather than an app. */
-  .label-mono {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.12em;
+@layer components {
+  /* Level 2: a card or list. Flat, hairline, lit top edge. No blur, no glow. */
+  .layer {
+    background: var(--layer);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 var(--shine);
+  }
+
+  /* Level 3: things that float over content. */
+  .glass {
+    background: var(--glass-bar);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(24px) saturate(150%);
+    box-shadow:
+      inset 0 1px 0 var(--shine),
+      0 16px 32px var(--shadow);
+  }
+  .glass-sheet {
+    background: var(--glass-sheet);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(32px) saturate(160%);
+    box-shadow:
+      inset 0 1px 0 var(--shine),
+      0 24px 48px var(--shadow);
+  }
+  /* Glass inside a lit card, and the resting state of fields and quiet
+     buttons. */
+  .chip {
+    background: var(--chip);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 var(--shine);
+  }
+  .lit .chip {
+    backdrop-filter: blur(24px) saturate(160%);
+  }
+
+  /* The only place ambient light is allowed: a balance card. The glow is two
+     soft blobs clipped by the card, and its colour follows the money. */
+  .lit {
+    --glow-a: 150 150 160;
+    --glow-b: 150 150 160;
+    --tone: var(--settled);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--layer);
+    border: 1px solid var(--border);
+    box-shadow:
+      inset 0 1px 0 var(--shine),
+      0 24px 48px -16px var(--shadow);
+  }
+  .lit::before {
+    content: "";
+    position: absolute;
+    /* Twice the card, so both blobs fade out well inside it and the slow
+       rotation never drags a hard edge into view. */
+    inset: -50%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        36% 40% at 66% 32%,
+        rgb(var(--glow-a) / var(--glow-strength)),
+        transparent 72%
+      ),
+      radial-gradient(
+        27% 29% at 30% 73%,
+        rgb(var(--glow-b) / calc(var(--glow-strength) * 0.55)),
+        transparent 72%
+      );
+    animation: glow-drift 10s ease-in-out infinite alternate;
+    transition: opacity 600ms;
+  }
+  .lit[data-tone="owed"] {
+    --glow-a: 95 215 164;
+    --glow-b: 70 150 255;
+    --tone: var(--positive);
+  }
+  .lit[data-tone="owe"] {
+    --glow-a: 255 120 96;
+    --glow-b: 255 176 46;
+    --tone: var(--negative);
+  }
+  .dark .lit[data-tone="owed"] {
+    --glow-a: 40 214 150;
+    --glow-b: 56 132 255;
+  }
+  .dark .lit[data-tone="owe"] {
+    --glow-a: 255 98 76;
+    --glow-b: 255 168 40;
+  }
+  .lit-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--tone);
+  }
+  .lit-state::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: currentColor;
+    box-shadow: 0 0 0 4px rgb(var(--glow-a) / 0.18);
+  }
+
+  /* Section labels: the caption size, spaced out. */
+  .eyebrow {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+
+  /* Skeleton handoff. A loading view is the real layout with `data-loading`
+     on an ancestor: each `.sk` keeps its box and shows a bar where its text
+     will be, so nothing moves when the content arrives. */
+  [data-loading] .sk {
+    position: relative;
+    width: fit-content;
+    color: transparent !important;
+    user-select: none;
+  }
+  [data-loading] .sk > * {
+    visibility: hidden;
+  }
+  [data-loading] .sk::after {
+    content: "";
+    position: absolute;
+    inset: 22% 0;
+    border-radius: 0.5rem;
+    background: var(--skeleton);
+    animation: sk-pulse 1.1s ease-in-out infinite alternate;
+  }
+  [data-loading] .lit::before {
+    opacity: 0;
   }
 }
 
@@ -264,15 +419,30 @@
   /* Rows entering a list. The delay is set per row with --stagger, and stops
      growing after a few rows: a long history must not wait to be read. */
   .animate-row-in {
-    animation: row-in 240ms var(--ease-spring) both;
-    animation-delay: calc(min(var(--stagger, 0), 6) * 24ms);
+    animation: row-in 450ms var(--ease-spring) both;
+    animation-delay: calc(min(var(--stagger, 0), 8) * 45ms);
+  }
+}
+
+@keyframes glow-drift {
+  from {
+    transform: translate(-2%, 1%) rotate(0deg);
+  }
+  to {
+    transform: translate(2%, -2%) rotate(6deg);
+  }
+}
+
+@keyframes sk-pulse {
+  to {
+    opacity: 0.35;
   }
 }
 
 @keyframes row-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -290,6 +460,17 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Shared elements travel on the same curve as everything else. */
+::view-transition-group(*) {
+  animation-duration: 500ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* The hero animates in CSS, not JavaScript. It holds the LCP element on a page
@@ -304,7 +485,7 @@
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -313,14 +494,77 @@
 }
 
 /* No scrollbars anywhere. Hisaab is a phone-first surface and a bar tracking
-   the edge of every pane is chrome, not information — on desktop the sidebar's
-   group list and the main column both grew one, and dialogs added a third.
-   Scrolling itself is untouched: this hides the indicator, not the overflow,
-   and keyboard, wheel, and touch scrolling all behave exactly as before. */
+   the edge of every pane is chrome, not information. Scrolling itself is
+   untouched: this hides the indicator, not the overflow. */
 * {
   scrollbar-width: none;
 }
 
 *::-webkit-scrollbar {
   display: none;
+}
+
+/* Number roll. The columns are already at their final digit in the HTML, so a
+   page without JavaScript still shows the right amount; the roll is an
+   animation in from zero, and a transition when the value changes. */
+.roll-dg {
+  display: inline-block;
+  height: 1lh;
+  overflow: hidden;
+  vertical-align: top;
+}
+.roll-col {
+  display: block;
+  transform: translateY(calc(var(--d) * -1lh));
+  transition: transform 1s var(--ease-spring);
+  animation: roll-in 1s var(--ease-spring) backwards;
+  animation-delay: calc(var(--n, 0) * 40ms);
+}
+.roll-col > span {
+  display: block;
+  height: 1lh;
+}
+@keyframes roll-in {
+  from {
+    transform: translateY(0);
+  }
+}
+
+/* Hold to confirm: the fill is the progress. */
+.hold {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.hold::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--hold-fill, rgb(150 150 160 / 0.45));
+  transform: scaleX(var(--hold, 0));
+  transform-origin: 0 50%;
+}
+.hold[data-holding="false"]::before {
+  transition: transform 200ms var(--ease-spring);
+}
+
+/* Velocity tilt: cards in a sideways row lean with the speed of the flick. */
+.tilt-row {
+  perspective: 600px;
+}
+.tilt-row > * {
+  transform: rotateY(var(--tilt, 0deg)) skewX(calc(var(--tilt, 0deg) / -3));
+  transition: transform 120ms linear;
+}
+
+/* The app wrapper carries the page colour itself, because vaul paints the body
+   black behind it while a drawer is open. */
+.dark .page-bg {
+  background-image: radial-gradient(120% 60svh at 50% 0%, #121216 0%, #070709 70%);
+  background-repeat: no-repeat;
 }

@@ -81,6 +81,7 @@ import site.hisaab.app.ui.components.Segments
 import site.hisaab.app.ui.components.TopBar
 import site.hisaab.app.ui.components.categoryIcon
 import site.hisaab.app.ui.load
+import site.hisaab.app.ui.theme.hisaab
 import site.hisaab.app.ui.pretty
 import site.hisaab.app.ui.rememberAction
 
@@ -186,10 +187,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(page: GroupPage,
 
   TopBar(if (editing == null) "Add expense" else "Edit expense", onBack = ::leave)
   Column(
-    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 20.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 24.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
       Choice(draft.currency, false, { picking = "currency" })
       AmountField(
         draft.amount,
@@ -218,7 +219,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(page: GroupPage,
       }
     }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       val category = categories.find { it.id == draft.categoryId } ?: editing?.category?.takeIf { it.id == draft.categoryId }
       Choice(category?.label ?: "Category", false, { picking = "category" }, Modifier.weight(1f), icon = categoryIcon(category?.key))
       Choice(LocalDate.parse(draft.day).pretty(), false, { picking = "date" }, Modifier.weight(1f), icon = R.drawable.ic_calendar)
@@ -246,8 +247,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(page: GroupPage,
   }
 
   // Always in view, so what is missing never has to be looked for.
-  HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-  Column(Modifier.fillMaxWidth().animateContentSize().padding(horizontal = ScreenPadding, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  HorizontalDivider(color = MaterialTheme.hisaab.hairline)
+  Column(Modifier.fillMaxWidth().animateContentSize().padding(horizontal = ScreenPadding, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val problem = refusal ?: draft.problem(group.currency).takeIf { tried || (draft.total > 0 && draft.description.isNotBlank()) }
     if (problem != null) {
       Text(problem, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = if (tried || refusal != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -275,7 +276,7 @@ private fun convert(minor: Long, from: String, to: String, rate: Double): Long =
 
 @Composable
 private fun PersonLine(member: Member, page: GroupPage, trailing: @Composable () -> Unit) {
-  Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+  Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
     Avatar(member.name, member.imageUrl, size = 32.dp)
     Text(displayName(member, page), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     trailing()
@@ -288,14 +289,14 @@ private fun displayName(member: Member, page: GroupPage) = if (member.userId == 
 private fun SplitLine(member: Member, page: GroupPage, draft: ExpenseDraft, share: Long?, onChange: (ExpenseDraft) -> Unit) {
   val id = member.userId
   val on = id in draft.included
-  Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+  Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
     Row(
       Modifier.weight(1f)
         .toggleable(on, role = Role.Checkbox) { onChange(draft.copy(included = if (it) draft.included + id else draft.included - id)) }
-        .heightIn(min = 60.dp)
-        .padding(start = 14.dp),
+        .heightIn(min = 64.dp)
+        .padding(start = 16.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
       Checkbox(on, null)
       Column {
@@ -313,9 +314,9 @@ private fun SplitLine(member: Member, page: GroupPage, draft: ExpenseDraft, shar
         SplitMode.Shares -> {
           val count = draft.shares[id] ?: 1
           fun set(next: Int) = onChange(draft.copy(shares = draft.shares + (id to next.coerceIn(0, 999))))
-          IconButton({ set(count - 1) }, enabled = count > 0) { AppIcon(R.drawable.ic_minus, "Fewer shares for ${member.name}", size = 18.dp) }
+          IconButton({ set(count - 1) }, enabled = count > 0) { AppIcon(R.drawable.ic_minus, "Fewer shares for ${member.name}", size = 16.dp) }
           Box(Modifier.heightIn(min = 24.dp), contentAlignment = Alignment.Center) { Text("$count", style = MaterialTheme.typography.titleMedium) }
-          IconButton({ set(count + 1) }) { AppIcon(R.drawable.ic_plus, "More shares for ${member.name}", size = 18.dp) }
+          IconButton({ set(count + 1) }) { AppIcon(R.drawable.ic_plus, "More shares for ${member.name}", size = 16.dp) }
         }
       }
     }
@@ -326,7 +327,7 @@ private fun SplitLine(member: Member, page: GroupPage, draft: ExpenseDraft, shar
 private fun PayersSheet(people: List<Member>, page: GroupPage, chosen: Set<String>, onDismiss: () -> Unit, onChange: (Set<String>) -> Unit) {
   site.hisaab.app.ui.components.Sheet("Who paid?", onDismiss) { close ->
     var several by rememberSaveable { mutableStateOf(chosen.size > 1) }
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
       people.forEach { member ->
         val on = member.userId in chosen
         Row(
@@ -340,18 +341,18 @@ private fun PayersSheet(people: List<Member>, page: GroupPage, chosen: Set<Strin
                 close()
               }
             }
-            .heightIn(min = 60.dp)
-            .padding(horizontal = 20.dp),
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 24.dp),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
+          horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
           Avatar(member.name, member.imageUrl)
           Text(displayName(member, page), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
           if (several) Checkbox(on, null) else if (on) AppIcon(R.drawable.ic_check, "Selected")
         }
       }
-      if (several) PrimaryButton("Done", close, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp))
-      else TextButton({ several = true }, Modifier.padding(horizontal = 12.dp)) { Text("More than one person paid") }
+      if (several) PrimaryButton("Done", close, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
+      else TextButton({ several = true }, Modifier.padding(horizontal = 16.dp)) { Text("More than one person paid") }
     }
   }
 }

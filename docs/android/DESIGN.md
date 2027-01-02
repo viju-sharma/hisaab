@@ -40,7 +40,19 @@ existing users' data must not be corrupted.
 - **Outbox.** New expenses, payments and comments are saved locally and sent by
   WorkManager when there is a connection. Edits and deletes need a connection,
   because replaying them later could undo someone else's change.
-- Look: the web app's ink-on-bone palette, Archivo, hairlines, light and dark.
+- Look: neutral black, white and grey, in light and dark. Colour is kept for money
+  (green owed, red owing) and for a soft glow inside three cards only: the home
+  balance, a group's balance and the settle-up amount. Four text sizes
+  (40, 20, 14, 12), an 8 dp grid, corners of 8/16/24/32 dp.
+- The tab bar and sheets are solid, not blurred. Blur needs Android 12 and the
+  Haze library (2.3.0) is built for an older Compose than this project's, so it
+  was left out rather than risk the build.
+- Motion: loading skeletons that hand over to content, a gliding tab pill, a
+  group's mark and name travelling from the list to its page, balance cards that
+  lean as they are flung, digits that roll, the screen stepping back behind a
+  sheet, and hold-to-confirm for recording a payment and for deleting or leaving.
+  With animations turned off in system settings these are instant, and a
+  screen reader gets an ordinary confirm button instead of a hold.
 
 ## Not included, and why
 - Receipt photos (needs file storage and a privacy decision).

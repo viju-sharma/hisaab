@@ -3,10 +3,10 @@
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Check, Copy, RefreshCw, Share2 } from "lucide-react"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { createInvite } from "@/server/actions/group"
+import { notify } from "@/lib/notify"
 
 /// Two ways in, one card: an eight-character code that survives being read out
 /// over a phone call, and a link to paste into whatever chat the group already
@@ -44,9 +44,9 @@ export function InviteCard({
     try {
       await navigator.clipboard.writeText(value)
       setCopied(kind)
-      toast.success(kind === "code" ? "Code copied." : "Invite link copied.")
+      notify.success(kind === "code" ? "Code copied." : "Invite link copied.")
     } catch {
-      toast.error("Could not copy — select the text and copy it manually.")
+      notify.error("Could not copy — select the text and copy it manually.")
     }
   }
 
@@ -67,14 +67,14 @@ export function InviteCard({
   }
 
   return (
-    <div className="rounded-2xl border bg-card p-5">
+    <div className="layer rounded-2xl p-6">
       <h2 className="font-sans text-sm font-medium">Invite people</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Share the code or the link. Anyone with either can join this group.
       </p>
 
-      <div className="mt-4 flex items-center gap-2 rounded-xl border bg-muted/50 p-3">
-        <code className="flex-1 font-mono text-lg tracking-[0.2em] tabular-nums">
+      <div className="mt-4 flex items-center gap-2 rounded-2xl border bg-muted/50 p-4">
+        <code className="flex-1 text-xl font-semibold tracking-[0.2em] tabular-nums">
           {code}
         </code>
         <Button
@@ -118,7 +118,7 @@ export function InviteCard({
         <Button
           variant="ghost"
           size="xs"
-          className="mt-3"
+          className="mt-4"
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
@@ -128,10 +128,10 @@ export function InviteCard({
                 maxUses: null,
               })
               if (!result.ok) {
-                toast.error(result.error)
+                notify.error(result.error)
                 return
               }
-              toast.success("New code generated. The old one no longer works.")
+              notify.success("New code generated. The old one no longer works.")
               router.refresh()
             })
           }

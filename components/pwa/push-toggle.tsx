@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState, useTransition } from "react"
-import { toast } from "sonner"
 
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
@@ -10,6 +9,7 @@ import {
   removePushSubscription,
   savePushSubscription,
 } from "@/server/actions/notification"
+import { notify } from "@/lib/notify"
 
 /// VAPID keys travel as base64url; the Push API wants raw bytes.
 function toUint8Array(base64: string) {
@@ -55,7 +55,7 @@ export function PushToggle({ vapidPublicKey }: { vapidPublicKey?: string }) {
 
       const permission = await Notification.requestPermission()
       if (permission !== "granted") {
-        toast.error(
+        notify.error(
           "Notifications are blocked. Allow them in your browser settings to turn this on."
         )
         return
@@ -77,19 +77,19 @@ export function PushToggle({ vapidPublicKey }: { vapidPublicKey?: string }) {
       })
 
       if (!result.ok) {
-        toast.error(result.error)
+        notify.error(result.error)
         await subscription.unsubscribe()
         return
       }
 
       setEnabled(true)
-      toast.success("Push notifications are on for this device.")
+      notify.success("Push notifications are on for this device.")
     })
   }
 
   if (!supported) {
     return (
-      <div className="rounded-xl border p-4">
+      <div className="rounded-2xl border p-4">
         <p className="text-sm font-medium">Push notifications</p>
         <p className="mt-1 text-xs text-muted-foreground">
           {/* iOS only exposes the Push API to installed web apps. */}
@@ -101,7 +101,7 @@ export function PushToggle({ vapidPublicKey }: { vapidPublicKey?: string }) {
   }
 
   return (
-    <label className="flex items-start justify-between gap-4 rounded-xl border p-4">
+    <label className="flex items-start justify-between gap-4 rounded-2xl border p-4">
       <span className="space-y-1">
         <Label className="text-sm font-medium">Push notifications</Label>
         <span className="block text-xs text-muted-foreground">

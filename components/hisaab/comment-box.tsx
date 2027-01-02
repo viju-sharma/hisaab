@@ -4,13 +4,13 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { formatDistanceToNow } from "date-fns"
 import { SendHorizontal } from "lucide-react"
-import { toast } from "sonner"
 
 import { MemberAvatar } from "@/components/hisaab/member-avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { SectionHeading } from "@/components/hisaab/section-heading"
 import { addComment } from "@/server/actions/expense"
+import { notify } from "@/lib/notify"
 
 type Comment = {
   id: string
@@ -39,7 +39,7 @@ export function CommentBox({
     startTransition(async () => {
       const result = await addComment({ expenseId, body })
       if (!result.ok) {
-        toast.error(result.error)
+        notify.error(result.error)
         return
       }
       setBody("")
@@ -52,12 +52,12 @@ export function CommentBox({
       <SectionHeading>Comments</SectionHeading>
 
       {comments.length > 0 ? (
-        <ul className="mb-3 space-y-3">
+        <ul className="mb-4 space-y-4">
           {comments.map((comment, index) => (
             <li
               key={comment.id}
               style={{ "--stagger": index } as React.CSSProperties}
-              className="animate-row-in flex gap-2.5"
+              className="animate-row-in flex gap-2"
             >
               <MemberAvatar
                 member={{
@@ -66,7 +66,7 @@ export function CommentBox({
                   imageUrl: comment.user.imageUrl,
                 }}
               />
-              <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-muted px-3 py-2">
+              <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-muted px-4 py-2">
                 <p className="text-xs wrap-break-word text-muted-foreground">
                   {comment.user.id === viewerId
                     ? "You"
@@ -80,7 +80,7 @@ export function CommentBox({
           ))}
         </ul>
       ) : (
-        <p className="mb-3 text-sm text-muted-foreground">
+        <p className="mb-4 text-sm text-muted-foreground">
           Nothing here yet. Ask a question if something looks off.
         </p>
       )}

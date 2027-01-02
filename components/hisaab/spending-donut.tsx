@@ -48,7 +48,7 @@ export function SpendingDonut({
   )
 
   return (
-    <div className="grid items-center gap-5 rounded-2xl border bg-card p-5 sm:grid-cols-[12rem_1fr]">
+    <div className="grid items-center gap-6 layer rounded-2xl p-6 sm:grid-cols-[12rem_1fr]">
       <div className="relative mx-auto size-44">
         <svg
           viewBox="0 0 100 100"
@@ -83,11 +83,11 @@ export function SpendingDonut({
             )
           })}
         </svg>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-9 text-center">
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-10 text-center">
           <span className="max-w-full truncate text-xs text-muted-foreground">
             {shown ? shown.label : "Total"}
           </span>
-          <span className="tabular text-base font-semibold">
+          <span className="tabular text-sm font-semibold">
             {formatMoney(shown?.amountMinor ?? total, currency, {
               compact: (shown?.amountMinor ?? total) >= 10_000_000,
             })}
@@ -120,7 +120,7 @@ export function SpendingDonut({
               </span>
             </>
           )
-          const className = "flex items-center gap-2.5 py-2 text-sm"
+          const className = "flex items-center gap-2 py-2 text-sm"
           return (
             <li key={entry.id ?? "none"}>
               {entry.id ? (
@@ -133,7 +133,7 @@ export function SpendingDonut({
                   onBlur={() => setActive(null)}
                   className={cn(
                     className,
-                    "-mx-2 rounded-md px-2 transition-colors hover:bg-muted/60"
+                    "-mx-2 rounded-md px-2 transition-colors hover:bg-accent"
                   )}
                 >
                   {row}

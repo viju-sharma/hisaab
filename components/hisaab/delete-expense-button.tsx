@@ -3,11 +3,9 @@
 import { useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Trash2 } from "lucide-react"
-import { toast } from "sonner"
 
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -16,8 +14,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { HoldButton } from "@/components/motion/hold-button"
 import { Button } from "@/components/ui/button"
 import { deleteExpense } from "@/server/actions/expense"
+import { notify } from "@/lib/notify"
 
 export function DeleteExpenseButton({
   expenseId,
@@ -46,23 +46,26 @@ export function DeleteExpenseButton({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep it</AlertDialogCancel>
-          <AlertDialogAction
+          {/* Held, not tapped: it changes what everyone in the group owes. */}
+          <HoldButton
+            variant="destructive"
+            className="h-10 sm:w-auto"
             disabled={pending}
-            onClick={() =>
+            onConfirm={() =>
               startTransition(async () => {
                 const result = await deleteExpense({ expenseId })
                 if (!result.ok) {
-                  toast.error(result.error)
+                  notify.error(result.error)
                   return
                 }
-                toast.success("Expense deleted.")
+                notify.success("Expense deleted.")
                 router.push(`/groups/${groupId}`)
                 router.refresh()
               })
             }
           >
-            Delete
-          </AlertDialogAction>
+            {pending ? "Deleting…" : "Hold to delete"}
+          </HoldButton>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

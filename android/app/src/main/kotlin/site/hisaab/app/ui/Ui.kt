@@ -91,6 +91,9 @@ class Ui(
   fun rejectFeel() = haptics.performHapticFeedback(HapticFeedbackType.Reject)
 
   fun tick() = haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+
+  /** The start of a press that has to be held. */
+  fun pressFeel() = haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
 }
 
 val LocalUi = staticCompositionLocalOf<Ui> { error("No Ui") }

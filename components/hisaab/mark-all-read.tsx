@@ -2,10 +2,10 @@
 
 import { useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { markAllNotificationsRead } from "@/server/actions/notification"
+import { notify } from "@/lib/notify"
 
 export function MarkAllReadButton() {
   const router = useRouter()
@@ -20,7 +20,7 @@ export function MarkAllReadButton() {
         startTransition(async () => {
           const result = await markAllNotificationsRead({})
           if (!result.ok) {
-            toast.error(result.error)
+            notify.error(result.error)
             return
           }
           router.refresh()

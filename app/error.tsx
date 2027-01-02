@@ -23,16 +23,16 @@ export default function ErrorBoundary({
 
   return (
     <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center px-6">
-      <p className="label-mono text-muted-foreground">Something broke</p>
-      <h1 className="font-display mt-4 text-3xl leading-tight text-balance">
+      <p className="eyebrow text-muted-foreground">Something broke</p>
+      <h1 className="mt-4 text-xl font-semibold text-balance">
         That did not go through.
       </h1>
-      <p className="mt-3 text-sm text-muted-foreground text-pretty">
+      <p className="mt-4 text-sm text-muted-foreground text-pretty">
         The ledger is untouched — nothing was saved. Try again, and if it keeps
         happening the reference below will tell us where it failed.
       </p>
 
-      <div className="mt-8 flex flex-wrap gap-2.5">
+      <div className="mt-8 flex flex-wrap gap-2">
         <Button onClick={reset}>Try again</Button>
         <Button asChild variant="outline">
           <Link href="/dashboard">Back to home</Link>
@@ -40,7 +40,7 @@ export default function ErrorBoundary({
       </div>
 
       {error.digest ? (
-        <p className="label-mono mt-8 text-muted-foreground">
+        <p className="eyebrow mt-8 text-muted-foreground">
           Reference {error.digest}
         </p>
       ) : null}

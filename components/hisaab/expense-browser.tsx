@@ -149,7 +149,7 @@ export function ExpenseBrowser({
       {[...days.entries()].map(([day, rows]) => (
         <section key={day}>
           <SectionHeading>{dayLabel(day, today)}</SectionHeading>
-          <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+          <ul className="layer divide-y overflow-hidden rounded-2xl">
             {rows.map((expense, index) => (
               <li
                 key={expense.id}
@@ -157,9 +157,9 @@ export function ExpenseBrowser({
               >
                 <Link
                   href={`/groups/${groupId}/expenses/${expense.id}`}
-                  className="animate-row-in flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60"
+                  className="animate-row-in flex items-center gap-4 px-4 py-4 transition-colors hover:bg-accent"
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[0.2rem] border bg-background text-muted-foreground">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground">
                     <CategoryIcon categoryKey={expense.category?.key} />
                   </span>
 
@@ -210,7 +210,7 @@ export function ExpenseBrowser({
                             currency={currency}
                           />
                         </span>
-                        <span className="text-[0.6875rem] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {expense.myImpactMinor >= 0 ? "you lent" : "you owe"}
                         </span>
                       </>

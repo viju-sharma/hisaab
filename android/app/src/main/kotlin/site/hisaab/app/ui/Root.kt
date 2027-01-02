@@ -5,32 +5,40 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -44,8 +52,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,7 +84,15 @@ import site.hisaab.app.data.Endpoints
 import site.hisaab.app.ui.components.AppIcon
 import site.hisaab.app.ui.components.Confirm
 import site.hisaab.app.ui.components.EmptyState
+import site.hisaab.app.ui.components.LocalBarInset
+import site.hisaab.app.ui.components.LocalSharedScope
+import site.hisaab.app.ui.components.LocalSheetDepth
 import site.hisaab.app.ui.components.PrimaryButton
+import site.hisaab.app.ui.components.SheetDepth
+import site.hisaab.app.ui.components.bottomInset
+import site.hisaab.app.ui.components.edge
+import site.hisaab.app.ui.components.glass
+import site.hisaab.app.ui.components.recede
 import site.hisaab.app.ui.screens.AccountScreen
 import site.hisaab.app.ui.screens.ActivityScreen
 import site.hisaab.app.ui.screens.ExpenseFormScreen
@@ -82,8 +109,10 @@ import site.hisaab.app.ui.screens.RecurringScreen
 import site.hisaab.app.ui.screens.SettleScreen
 import site.hisaab.app.ui.screens.SignInScreen
 import site.hisaab.app.ui.theme.Settle
+import site.hisaab.app.ui.theme.Type
+import site.hisaab.app.ui.theme.hisaab
 
-private enum class Tab(val route: Route, val label: String, @param:DrawableRes val icon: Int) {
+internal enum class Tab(val route: Route, val label: String, @param:DrawableRes val icon: Int) {
   Home(Route.Home, "Groups", R.drawable.ic_house),
   People(Route.People, "People", R.drawable.ic_users),
   Activity(Route.Activity, "Activity", R.drawable.ic_activity),
@@ -114,8 +143,8 @@ fun HisaabRoot(container: Container, link: String?, onLinkOpened: (String) -> Un
 
 private fun slide(forward: Boolean): ContentTransform {
   val direction = if (forward) 1 else -1
-  return (slideInHorizontally(tween(320, easing = Settle)) { direction * it / 6 } + fadeIn(tween(200)))
-    .togetherWith(slideOutHorizontally(tween(320, easing = Settle)) { -direction * it / 12 } + fadeOut(tween(120)))
+  return (slideInHorizontally(tween(450, easing = Settle)) { direction * it / 6 } + fadeIn(tween(200)))
+    .togetherWith(slideOutHorizontally(tween(450, easing = Settle)) { -direction * it / 12 } + fadeOut(tween(120)))
 }
 
 private val crossfade: ContentTransform
@@ -160,51 +189,74 @@ private fun SignedIn(container: Container, link: String?, onLinkOpened: (String)
   val tab = Tab.entries.find { it.route == top }
   BackHandler(enabled = stack.size > 1) { ui.back() }
 
-  CompositionLocalProvider(LocalUi provides ui) {
-    Scaffold(
-      containerColor = MaterialTheme.colorScheme.background,
-      contentWindowInsets = WindowInsets(0),
-      snackbarHost = { SnackbarHost(snackbar, Modifier.then(if (tab == null) Modifier.navigationBarsPadding() else Modifier).imePadding().padding(bottom = if (stack.lastOrNull().let { it is Route.Group || it is Route.Expense }) 72.dp else 0.dp)) },
-      bottomBar = {
-        AnimatedVisibility(
-          tab != null,
-          enter = expandVertically(tween(220, easing = Settle)) + fadeIn(tween(160)),
-          exit = shrinkVertically(tween(180, easing = Settle)) + fadeOut(tween(90)),
-        ) {
-          Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
-              Tab.entries.forEach { entry ->
-                NavigationBarItem(
-                  selected = entry == tab,
-                  onClick = {
-                    if (entry != tab) {
-                      ui.tick()
-                      ui.tab(entry.route)
-                    }
-                  },
-                  icon = { AppIcon(entry.icon, null, size = 22.dp) },
-                  label = { Text(entry.label) },
-                  colors =
-                    NavigationBarItemDefaults.colors(
-                      selectedIconColor = MaterialTheme.colorScheme.onSurface,
-                      selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                      unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                      unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                      indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                    ),
-                )
-              }
-            }
+  // Stack recede: while a sheet is open the whole screen steps back behind it.
+  val depth = remember { SheetDepth() }
+  val recede by animateFloatAsState(if (depth.count > 0) 1f else 0f, tween(550, easing = Settle), label = "recede")
+  // Black shows round the screen as it steps back. (Not while it is still: that would overdraw.)
+  val barInset = BAR_HEIGHT + BAR_MARGIN * 2 + bottomInset()
+
+  CompositionLocalProvider(LocalUi provides ui, LocalSheetDepth provides depth) {
+    Box(Modifier.fillMaxSize().background(lerp(MaterialTheme.hisaab.page, Color.Black, recede))) {
+      Scaffold(
+        modifier = Modifier.recede { recede },
+        containerColor = MaterialTheme.hisaab.page,
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = {
+          val lift = if (tab != null) barInset - bottomInset() else if (top is Route.Group || top is Route.Expense) 72.dp else 0.dp
+          SnackbarHost(snackbar, Modifier.navigationBarsPadding().imePadding().padding(bottom = lift)) { data ->
+            // A message floats, so it is glass like the bar.
+            Snackbar(
+              data,
+              modifier = Modifier.border(1.dp, edge(), MaterialTheme.shapes.medium),
+              shape = MaterialTheme.shapes.medium,
+              containerColor = MaterialTheme.hisaab.sheetSolid,
+              contentColor = MaterialTheme.hisaab.text,
+              actionColor = MaterialTheme.hisaab.text,
+              dismissActionContentColor = MaterialTheme.hisaab.textDim,
+            )
           }
+        },
+      ) { padding ->
+        // Nothing sits in the Scaffold's own bars, so this is zero; the floating bar is drawn below.
+        Box(Modifier.fillMaxSize().padding(padding)) {
+          Screens(stack, ui, barInset)
+          BottomBar(
+            tab,
+            onPick = { entry ->
+              if (entry != tab) {
+                ui.tick()
+                ui.tab(entry.route)
+              }
+            },
+            Modifier.align(Alignment.BottomCenter),
+          )
         }
-      },
-    ) { padding ->
+      }
+    }
+  }
+}
+
+private val BAR_HEIGHT = 64.dp
+private val BAR_MARGIN = 16.dp
+
+/** A tab's screen, told how much of its foot the floating bar covers. */
+@Composable
+private fun Tabbed(inset: Dp, content: @Composable () -> Unit) {
+  CompositionLocalProvider(LocalBarInset provides inset, content = content)
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun Screens(stack: List<NavKey>, ui: Ui, barInset: Dp) {
+  // Lets a group's mark and name, and an expense's name, travel from a row to the next screen.
+  SharedTransitionLayout(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalSharedScope provides this) {
       NavDisplay(
         backStack = stack,
-        modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+        modifier = Modifier.fillMaxSize(),
         onBack = { ui.back() },
         entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+        sharedTransitionScope = this,
         transitionSpec = {
           val key = targetState.key
           if (Tab.entries.any { it.route.toString() == key.toString() }) crossfade else slide(forward = true)
@@ -213,10 +265,10 @@ private fun SignedIn(container: Container, link: String?, onLinkOpened: (String)
         predictivePopTransitionSpec = { slide(forward = false) },
         entryProvider =
           entryProvider<NavKey> {
-            entry<Route.Home> { HomeScreen() }
-            entry<Route.People> { PeopleScreen() }
-            entry<Route.Activity> { ActivityScreen() }
-            entry<Route.Account> { AccountScreen() }
+            entry<Route.Home> { Tabbed(barInset) { HomeScreen() } }
+            entry<Route.People> { Tabbed(barInset) { PeopleScreen() } }
+            entry<Route.Activity> { Tabbed(barInset) { ActivityScreen() } }
+            entry<Route.Account> { Tabbed(barInset) { AccountScreen() } }
             entry<Route.Notifications> { NotificationsScreen() }
             entry<Route.Join> { JoinScreen(it.code) }
             entry<Route.Group> { GroupScreen(it.id, it.tab) }
@@ -229,6 +281,66 @@ private fun SignedIn(container: Container, link: String?, onLinkOpened: (String)
             entry<Route.Settle> { SettleScreen(it) }
           },
       )
+    }
+  }
+}
+
+/**
+ * The floating bar: glass, with a pill in the text colour that slides to the tab in use. It leaves
+ * downwards on screens that are not tabs.
+ */
+@Composable
+internal fun BottomBar(current: Tab?, onPick: (Tab) -> Unit, modifier: Modifier = Modifier) {
+  val colors = MaterialTheme.hisaab
+  // The last tab, so the pill stays put while the bar slides away.
+  var shown by remember { mutableStateOf(current ?: Tab.Home) }
+  if (current != null && current != shown) shown = current
+  AnimatedVisibility(
+    current != null,
+    modifier,
+    enter = slideInVertically(tween(450, easing = Settle)) { it } + fadeIn(tween(300)),
+    exit = slideOutVertically(tween(450, easing = Settle)) { it } + fadeOut(tween(300)),
+  ) {
+    val at by animateFloatAsState(shown.ordinal.toFloat(), tween(500, easing = Settle), label = "pill")
+    val shape = MaterialTheme.shapes.extraLarge
+    val way = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    Box(
+      Modifier.navigationBarsPadding()
+        .padding(BAR_MARGIN)
+        .widthIn(max = 480.dp)
+        .fillMaxWidth()
+        .heightIn(min = BAR_HEIGHT)
+        .glass(shape, colors.barSolid)
+        .padding(8.dp)
+    ) {
+      Box(Modifier.matchParentSize()) {
+        Box(
+          Modifier.fillMaxHeight()
+            .fillMaxWidth(1f / Tab.entries.size)
+            .graphicsLayer { translationX = at * size.width * way }
+            .clip(CircleShape)
+            .background(colors.text)
+        )
+      }
+      Row(Modifier.selectableGroup()) {
+        Tab.entries.forEach { entry ->
+          val on = entry == shown
+          val ink by animateColorAsState(if (on) colors.page else colors.textDim, tween(300), label = "tab")
+          Column(
+            Modifier.weight(1f).clip(CircleShape).selectable(on, role = Role.Tab) { onPick(entry) }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+          ) {
+            AppIcon(entry.icon, null, tint = ink)
+            // Four labels share one row, so they stop growing at 130%: past that they would be
+            // cut short on a narrow phone. Everything else in the app follows the text size fully.
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+              Text(entry.label, style = Type.captionStrong, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+          }
+        }
+      }
     }
   }
 }

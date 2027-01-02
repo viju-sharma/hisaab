@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
 import { joinGroup } from "@/server/actions/group"
+import { notify } from "@/lib/notify"
 
 export function JoinByCode({
   initialCode = "",
@@ -29,11 +29,11 @@ export function JoinByCode({
 
       if (!result.ok) {
         setFailed(result.error)
-        toast.error(result.error)
+        notify.error(result.error)
         return
       }
 
-      toast.success(
+      notify.success(
         result.data.alreadyMember
           ? "You are already in this group."
           : "You're in."
@@ -54,7 +54,7 @@ export function JoinByCode({
 
   if (autoJoin && pending) {
     return (
-      <div className="flex flex-col items-center gap-3 py-12 text-center">
+      <div className="flex flex-col items-center gap-4 py-12 text-center">
         <Spinner />
         <p className="text-sm text-muted-foreground">Adding you to the group…</p>
       </div>
@@ -79,7 +79,7 @@ export function JoinByCode({
           placeholder="7KQ4MRZ2"
           autoCapitalize="characters"
           autoComplete="off"
-          className="font-mono tracking-[0.15em] uppercase"
+          className="tabular font-semibold tracking-[0.15em] uppercase"
         />
         {failed ? <p className="text-xs text-destructive">{failed}</p> : null}
       </div>

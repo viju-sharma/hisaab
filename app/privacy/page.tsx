@@ -38,7 +38,7 @@ export default function PrivacyPage() {
       <Link href="/" aria-label="Hisaab home">
         <HisaabLogo />
       </Link>
-      <h1 className="mt-10 font-display text-3xl tracking-tight">Privacy</h1>
+      <h1 className="mt-10 text-xl font-semibold">Privacy</h1>
       <div className="mt-8 space-y-8">
         {SECTIONS.map((section) => (
           <section key={section.title}>

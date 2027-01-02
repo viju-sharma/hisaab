@@ -20,12 +20,12 @@ export default async function GroupActivityPage({
   }
 
   return (
-    <ol className="space-y-3 pb-8">
+    <ol className="space-y-4 pb-8">
       {activity.map((entry, index) => (
         <li
           key={entry.id}
           style={{ "--stagger": index } as React.CSSProperties}
-          className="animate-row-in flex gap-3"
+          className="animate-row-in flex gap-4"
         >
           <MemberAvatar
             member={{
@@ -34,7 +34,7 @@ export default async function GroupActivityPage({
               imageUrl: entry.actor.imageUrl,
             }}
           />
-          <div className="min-w-0 flex-1 border-b pb-3">
+          <div className="min-w-0 flex-1 border-b pb-4">
             <p className="text-sm wrap-break-word">
               <span className="font-medium">{entry.actor.name ?? "Someone"}</span>{" "}
               <span className="text-muted-foreground">{entry.summary}</span>

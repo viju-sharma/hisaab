@@ -10,10 +10,10 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#fdfcfa",
+    background_color: "#f4f4f2",
     // Android paints the installed app's gesture bar with this, and it takes only
     // one value, so it matches the dark theme-color in app/layout.tsx.
-    theme_color: "#1b1a19",
+    theme_color: "#070709",
     lang: "en-IN",
     categories: ["finance", "productivity", "utilities"],
     icons: [

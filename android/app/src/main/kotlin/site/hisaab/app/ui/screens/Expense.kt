@@ -47,7 +47,9 @@ import site.hisaab.app.ui.ago
 import site.hisaab.app.ui.asState
 import site.hisaab.app.ui.components.AppIcon
 import site.hisaab.app.ui.components.Avatar
-import site.hisaab.app.ui.components.Confirm
+import site.hisaab.app.ui.components.HoldConfirm
+import site.hisaab.app.ui.components.IconTile
+import site.hisaab.app.ui.components.RollingMoney
 import site.hisaab.app.ui.components.EmptyState
 import site.hisaab.app.ui.components.Field
 import site.hisaab.app.ui.components.ListRow
@@ -60,7 +62,10 @@ import site.hisaab.app.ui.components.ScreenPadding
 import site.hisaab.app.ui.components.SectionTitle
 import site.hisaab.app.ui.components.TopBar
 import site.hisaab.app.ui.components.categoryIcon
+import site.hisaab.app.ui.components.shared
 import site.hisaab.app.ui.load
+import site.hisaab.app.ui.theme.hisaab
+import site.hisaab.app.ui.theme.Type
 import site.hisaab.app.ui.pretty
 import site.hisaab.app.ui.rememberAction
 
@@ -101,7 +106,7 @@ fun ExpenseScreen(id: String) {
   }
 
   if (confirm && detail != null) {
-    Confirm("Delete ${detail.description}?", "Everyone's balance is worked out again without it. You can undo this straight afterwards.", "Delete", {
+    HoldConfirm("Delete ${detail.description}?", "Everyone's balance is worked out again without it. You can undo this straight afterwards.", "Hold to delete", {
       deleting.run(
         onDone = {
           ui.back()
@@ -137,16 +142,17 @@ private fun Details(detail: ExpenseDetail, notice: String?, waiting: List<Pendin
   LazyColumn(
     Modifier.fillMaxSize(),
     state = list,
-    contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, bottom = 20.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+    contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, bottom = 24.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
     item(key = "head") {
-      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Notice(notice, action = "Retry", onAction = onRetry)
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
           IconTile(categoryIcon(detail.category?.key))
           Column(Modifier.weight(1f)) {
-            Text(detail.description, style = MaterialTheme.typography.titleLarge)
+            // Arrives from the row that was tapped.
+            Text(detail.description, Modifier.shared("expense-${detail.id}", resize = true), style = Type.title)
             Text(
               listOfNotNull(detail.group.name, detail.date.day().pretty(), detail.category?.label).joinToString(" · "),
               style = MaterialTheme.typography.bodySmall,
@@ -155,7 +161,7 @@ private fun Details(detail: ExpenseDetail, notice: String?, waiting: List<Pendin
           }
         }
         Column {
-          Text(Money.format(detail.amountMinor, detail.currency), style = MaterialTheme.typography.displayMedium)
+          RollingMoney(Money.format(detail.amountMinor, detail.currency), Type.display)
           if (detail.currency != detail.group.currency) {
             Text(
               "${Money.format(detail.groupAmountMinor, detail.group.currency)} at ${Money.rate(detail.exchangeRate)} ${detail.group.currency} per ${detail.currency}",
@@ -179,7 +185,7 @@ private fun Details(detail: ExpenseDetail, notice: String?, waiting: List<Pendin
         PanelList(detail.splits) { LineRow(detail, it) }
         Text(
           "Added by ${if (detail.createdBy.id == detail.viewerId) "you" else detail.createdBy.name ?: "someone"} ${detail.createdAt.ago().replaceFirstChar { it.lowercase() }}",
-          Modifier.padding(top = 10.dp),
+          Modifier.padding(top = 8.dp),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -212,7 +218,7 @@ private fun LineRow(detail: ExpenseDetail, line: ExpenseDetail.Line) {
 
 @Composable
 private fun CommentRow(name: String, imageUrl: String?, body: String, note: String, modifier: Modifier = Modifier, failed: Boolean = false, actions: @Composable () -> Unit = {}) {
-  Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+  Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
     Avatar(name, imageUrl, size = 32.dp)
     Column(Modifier.weight(1f)) {
       Text("$name · $note", style = MaterialTheme.typography.bodySmall, color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -257,9 +263,9 @@ private fun CommentBar(detail: ExpenseDetail) {
       if (outcome is Outcome.Refused) throw ApiException(Problem.Rejected, outcome.message)
     }
   }
-  HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+  HorizontalDivider(color = MaterialTheme.hisaab.hairline)
   Row(Modifier.fillMaxWidth().padding(start = ScreenPadding, end = 8.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
     Field(text, { text = it }, "Add a comment", Modifier.weight(1f), maxLength = 1000, imeAction = ImeAction.Send, onDone = ::send)
-    IconButton(::send, Modifier.padding(start = 4.dp), enabled = text.isNotBlank() && !sending.busy) { AppIcon(R.drawable.ic_send, "Send comment", size = 22.dp) }
+    IconButton(::send, Modifier.padding(start = 4.dp), enabled = text.isNotBlank() && !sending.busy) { AppIcon(R.drawable.ic_send, "Send comment", size = 24.dp) }
   }
 }

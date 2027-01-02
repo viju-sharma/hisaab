@@ -41,3 +41,5 @@ graphify-out/
 /generated/prisma8
 .clerk/
 .vercel
+
+.superpowers/

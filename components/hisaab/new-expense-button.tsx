@@ -77,13 +77,13 @@ export function NewExpenseButton({
                 router.push(`/groups/${group.id}/expenses/new`)
               }}
               style={{ "--stagger": index } as React.CSSProperties}
-              className="animate-row-in flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition-colors hover:bg-muted active:bg-muted"
+              className="animate-row-in flex items-center gap-4 rounded-2xl px-4 py-4 text-left text-sm font-medium transition-colors hover:bg-muted active:bg-muted"
             >
               <GroupMark
                 name={group.name}
                 colorKey={group.colorKey}
                 id={group.id}
-                className="size-7 text-[0.6rem]"
+                className="size-7 text-xs"
               />
               {group.name}
             </button>

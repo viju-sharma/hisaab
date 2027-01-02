@@ -15,10 +15,10 @@ export default function DeleteAccountPage() {
       <Link href="/" aria-label="Hisaab home">
         <HisaabLogo />
       </Link>
-      <h1 className="mt-10 font-display text-3xl tracking-tight">
+      <h1 className="mt-10 text-xl font-semibold">
         Delete your Hisaab account
       </h1>
-      <ol className="mt-8 list-decimal space-y-2 pl-5 text-sm">
+      <ol className="mt-8 list-decimal space-y-2 pl-6 text-sm">
         <li>
           <b>In the Android app:</b> open Account, then Delete account.
         </li>

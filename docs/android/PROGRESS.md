@@ -50,6 +50,23 @@ server and a throwaway database. No real phone and no live data were used.
 - [ ] A real phone, ideally an older one
 - [x] Store checklist written: [STORE.md](STORE.md)
 
+## 6. Restyle, 2 January 2027
+Checked on an Android 17 emulator by drawing the pieces with made-up data
+(`LookTest`), in light and dark and at 160% text. The app itself was not opened
+past sign-in: there was no signed-in session or local server to use.
+- [x] Colours, four text sizes, corners, spacing: home, group, settle up, a sheet, a confirm box, form pieces
+- [x] The three lit cards, and no colour anywhere else
+- [x] Floating tab bar; its labels stop growing at 130% text so four still fit
+- [x] Sheet and the screen stepping back behind it; sheet and confirm box at 160% text
+- [x] Loading skeletons, as a still picture
+- [~] Every real screen with real data (people, activity, account, forms, recurring, settings, expense detail)
+- [~] Movement: skeleton handover, tab pill, mark and name travelling between screens, leaning cards, rolling digits
+- [~] Hold to confirm, by touch, by keyboard and with TalkBack
+- [~] Vibration on actions
+- [~] Animations turned off in system settings
+- [ ] Blurred glass behind the bar and sheets (left out, see DESIGN.md)
+- [ ] An Android 8 to 11 device
+
 ## Web, done alongside
 - [x] Insights tab, search, named periods
 - [x] Fix: in production builds, changing a filter often never showed its result

@@ -133,4 +133,8 @@ dependencies {
   testImplementation(libs.okhttp.mockwebserver)
   androidTestImplementation(libs.test.runner)
   androidTestImplementation(libs.test.ext)
+  // For LookTest, which draws the restyled pieces on a device so they can be looked at.
+  androidTestImplementation(platform(libs.compose.bom))
+  androidTestImplementation(libs.compose.ui.test.junit4)
+  debugImplementation(libs.compose.ui.test.manifest)
 }

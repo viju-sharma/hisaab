@@ -36,6 +36,10 @@ versions, `MIN_ANDROID_VERSION`. See `.env.example`.
 ## Checks
 
 - `./gradlew testDebugUnitTest lintDebug`
+- To look at the design without an account or a server, with an emulator running:
+  `./gradlew :app:connectedDebugAndroidTest`, then
+  `adb exec-out run-as site.hisaab.app.debug tar c -C files look | tar x`.
+  `LookTest` draws the main pieces with made-up data, light and dark, and saves a picture of each.
 - After changing `lib/money.ts` or `lib/split.ts`, run `pnpm fixtures`. The app's tests then fail until its copy agrees.
 
 ## How it fits together

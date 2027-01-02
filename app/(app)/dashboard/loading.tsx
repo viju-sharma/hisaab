@@ -1,5 +1,5 @@
-import { PageSkeleton } from "@/components/hisaab/page-skeleton"
+import { DashboardSkeleton } from "@/components/hisaab/page-skeletons"
 
 export default function Loading() {
-  return <PageSkeleton />
+  return <DashboardSkeleton />
 }

@@ -4,8 +4,8 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
 import { HandCoins } from "lucide-react"
-import { toast } from "sonner"
 
+import { HoldButton } from "@/components/motion/hold-button"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -28,6 +28,7 @@ import {
 import { currencySymbol } from "@/lib/currency"
 import { minorToMajor, parseAmountToMinor } from "@/lib/money"
 import { recordSettlement } from "@/server/actions/settlement"
+import { notify } from "@/lib/notify"
 
 const METHODS = [
   { value: "UPI", label: "UPI" },
@@ -69,7 +70,7 @@ export function SettleUpButton({
   const submit = () => {
     const amountMinor = parseAmountToMinor(amount, currency)
     if (!amountMinor || amountMinor <= 0) {
-      toast.error("Enter an amount greater than zero.")
+      notify.error("Enter an amount greater than zero.")
       return
     }
 
@@ -87,12 +88,12 @@ export function SettleUpButton({
       })
 
       if (!result.ok) {
-        toast.error(result.error)
+          notify.error(result.error)
         return
       }
 
       setOpen(false)
-      toast.success("Payment recorded.")
+      notify.success("Payment recorded.")
       router.refresh()
     })
   }
@@ -131,7 +132,7 @@ export function SettleUpButton({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="settle-method">How</Label>
               <Select
@@ -179,9 +180,15 @@ export function SettleUpButton({
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={pending}>
-            {pending ? "Recording…" : "Record payment"}
-          </Button>
+          {/* Held, not tapped: a recorded payment changes what everyone in
+              the group owes. */}
+          <HoldButton
+            onConfirm={submit}
+            disabled={pending}
+            className="h-10 sm:w-auto"
+          >
+            {pending ? "Recording…" : "Hold to record"}
+          </HoldButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

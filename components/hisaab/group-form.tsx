@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { toast } from "sonner"
 
 import { GroupMark } from "@/components/hisaab/group-mark"
 import { Button } from "@/components/ui/button"
@@ -25,6 +24,7 @@ import {
 } from "@/lib/group-colors"
 import { cn } from "@/lib/utils"
 import { createGroup } from "@/server/actions/group"
+import { notify } from "@/lib/notify"
 
 const TYPES = [
   { value: "HOME", label: "Flat / home" },
@@ -63,11 +63,11 @@ export function GroupForm() {
 
       if (!result.ok) {
         setErrors(result.fieldErrors ?? {})
-        toast.error(result.error)
+        notify.error(result.error)
         return
       }
 
-      toast.success(`${name} is ready — share the code to add people.`)
+      notify.success(`${name} is ready — share the code to add people.`)
       router.push(`/groups/${result.data.groupId}`)
     })
   }
@@ -106,7 +106,7 @@ export function GroupForm() {
               type="button"
               onClick={() => setType(option.value)}
               className={cn(
-                "rounded-[0.2rem] border px-2.5 py-1.5 text-sm transition-colors",
+                "rounded-md border px-2 py-2 text-sm transition-colors",
                 type === option.value
                   ? "border-foreground bg-foreground text-background"
                   : "text-muted-foreground hover:border-foreground/30 hover:text-foreground"
@@ -120,7 +120,7 @@ export function GroupForm() {
 
       <div className="space-y-2">
         <Label>Colour</Label>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {GROUP_COLOR_KEYS.map((option) => (
             <button
               key={option}
@@ -130,7 +130,7 @@ export function GroupForm() {
               aria-label={GROUP_COLORS[option].label}
               style={{ background: GROUP_COLORS[option].bg }}
               className={cn(
-                "size-7 rounded-[0.2rem] outline-offset-2 transition-all",
+                "size-7 rounded-md outline-offset-2 transition-all",
                 colorKey === option && "outline-2 outline-foreground"
               )}
             />
@@ -169,7 +169,7 @@ export function GroupForm() {
         />
       </div>
 
-      <label className="flex items-start justify-between gap-4 rounded-xl border p-4">
+      <label className="flex items-start justify-between gap-4 rounded-2xl border p-4">
         <span className="space-y-1">
           <span className="block text-sm font-medium">Simplify debts</span>
           <span className="block text-xs text-muted-foreground">

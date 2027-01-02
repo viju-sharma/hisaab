@@ -32,11 +32,11 @@ export function HisaabLogo({
 }) {
   return (
     <span className={cn("flex items-center gap-2", className)}>
-      <span className="flex size-7 items-center justify-center rounded-[0.2rem] bg-foreground text-background">
+      <span className="flex size-8 items-center justify-center rounded-md bg-foreground text-background">
         <HisaabMark className="size-4.5" />
       </span>
       {showWordmark ? (
-        <span className="font-display text-[1.05rem] leading-none font-semibold">
+        <span className="text-xl font-semibold leading-none font-semibold">
           Hisaab
         </span>
       ) : null}

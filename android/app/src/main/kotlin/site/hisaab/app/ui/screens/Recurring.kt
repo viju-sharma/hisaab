@@ -56,6 +56,7 @@ import site.hisaab.app.ui.components.Confirm
 import site.hisaab.app.ui.components.DateDialog
 import site.hisaab.app.ui.components.EmptyState
 import site.hisaab.app.ui.components.Field
+import site.hisaab.app.ui.components.IconTile
 import site.hisaab.app.ui.components.ListRow
 import site.hisaab.app.ui.components.LoadingRows
 import site.hisaab.app.ui.components.Notice
@@ -68,6 +69,7 @@ import site.hisaab.app.ui.components.SectionTitle
 import site.hisaab.app.ui.components.TopBar
 import site.hisaab.app.ui.components.bottomInset
 import site.hisaab.app.ui.load
+import site.hisaab.app.ui.theme.hisaab
 import site.hisaab.app.ui.pretty
 import site.hisaab.app.ui.rememberAction
 
@@ -80,10 +82,10 @@ fun RecurringScreen(groupId: String) {
   val items = rows.value
   Column(Modifier.fillMaxSize()) {
     TopBar("Repeating expenses", onBack = ui::back) {
-      if (writable) IconButton({ ui.open(Route.RecurringForm(groupId)) }) { AppIcon(R.drawable.ic_plus, "Add repeating expense", size = 22.dp) }
+      if (writable) IconButton({ ui.open(Route.RecurringForm(groupId)) }) { AppIcon(R.drawable.ic_plus, "Add repeating expense", size = 24.dp) }
     }
     Refreshable(rows.pulling, rows::pull) {
-      LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, bottom = 24.dp + bottomInset()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, bottom = 24.dp + bottomInset()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (items != null && rows.staleNotice != null) item(key = "notice") { Notice(rows.staleNotice, action = "Retry", onAction = rows::retry) }
         item(key = "rows") {
           when {
@@ -187,7 +189,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(page: GroupPage)
       )
     }
   }
-  Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+  Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Text(currencyOf(group.currency).symbol.trim('\u00A0'), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       AmountField(amount, { amount = it; refusal = null }, "Amount", Modifier.weight(1f).focusRequester(focus), MaterialTheme.typography.displayMedium, TextAlign.Start)
@@ -197,7 +199,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(page: GroupPage)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       FREQUENCIES.forEach { (key, label) -> Choice(label, key == frequency, { ui.tick(); frequency = key }) }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Choice("From ${LocalDate.parse(start).pretty().replaceFirstChar { it.lowercase() }}", false, { picking = "date" }, Modifier.weight(1f), icon = R.drawable.ic_calendar)
       Choice("${nameOf(payer, page).sentence()} ${if (payer == group.viewer.userId) "pay" else "pays"}", false, { picking = "payer" }, Modifier.weight(1f), icon = R.drawable.ic_user)
     }
@@ -212,8 +214,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.Form(page: GroupPage)
       )
     }
   }
-  HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-  Column(Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  HorizontalDivider(color = MaterialTheme.hisaab.hairline)
+  Column(Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val message = refusal ?: problem.takeIf { tried }
     if (message != null) Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     PrimaryButton("Save", ::save, Modifier.fillMaxWidth(), busy = saving.busy)

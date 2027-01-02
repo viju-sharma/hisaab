@@ -37,7 +37,7 @@ export function InstallPrompt() {
 
   if (isIOS) {
     return (
-      <div className="rounded-xl border p-4">
+      <div className="rounded-2xl border p-4">
         <p className="text-sm font-medium">Add Hisaab to your home screen</p>
         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
           Tap <Share className="inline size-3.5" /> then &ldquo;Add to Home
@@ -50,7 +50,7 @@ export function InstallPrompt() {
   if (!deferred) return null
 
   return (
-    <div className="flex items-center justify-between gap-4 rounded-xl border p-4">
+    <div className="flex items-center justify-between gap-4 rounded-2xl border p-4">
       <span>
         <span className="block text-sm font-medium">Install Hisaab</span>
         <span className="block text-xs text-muted-foreground">
